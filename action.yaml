@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-gpus: 0
-test: true
-milestone: core_claim
-notes: "Verified core_claim with CPU job d11e5c40-a35: compact GoTrack all-pairs template-to-frame flow plus PnP-RANSAC improves the coarse-pose baseline from 0.625% to 100.0% pose success on the scaled synthetic benchmark, and validation passed."
+action: pending
+gpus: 1
+test: false
+milestone: method_runs
+notes: ""
