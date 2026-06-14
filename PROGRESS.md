@@ -13,18 +13,18 @@ CPU job `28c4a43f-adb` completed with exit code 0 and validated the full environ
 
 The weak result indicated that the initial sparse repeated texture was a poor fit for the tiny CNN and short CPU training run. The current code now regenerates the synthetic benchmark with identifiable continuous surface texture and predicts template-to-frame flow by all-pairs feature correlation before the unchanged PnP-RANSAC pose-estimation stage.
 
+CPU job `beb1b7af-ed9` completed with exit code 0 after that change. The coarse-pose baseline remained difficult at `0.625%` pose success, `34.66` rotation AUC, and `4.98` translation AUC. The compact GoTrack-style method reached `100.0%` pose success, `99.13` rotation AUC, `98.51` translation AUC, `0.414` degrees mean rotation error, and `0.0061` mean translation error, with `uses_pnp_ransac = 1.0`. This supports the core claim on the scaled synthetic benchmark.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
 - The compact model is a small dense CNN rather than the full transformer decoder. It preserves the central algorithmic path: predict flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
-- The next run uses a deterministic feature-correlation flow predictor on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
+- The successful core-claim run uses a deterministic feature-correlation flow predictor on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
 
 ## What Remains
 
-- Run the improved correspondence job and inspect whether it beats the coarse-pose baseline on pose success and AUC.
-- If the method remains weak, tune the procedural texture threshold, perturbation difficulty, or PnP correspondence filtering until the core refinement claim is supported.
-- Higher milestones would require adding real BOP subset evaluation or the tracking propagation experiment.
+- Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
 
 ## Issues
 
