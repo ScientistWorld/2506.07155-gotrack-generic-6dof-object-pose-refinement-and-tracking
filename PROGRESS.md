@@ -9,6 +9,8 @@
 
 ## Results Achieved
 
+Paper reference: Table 1 reports that GoTrack refinement of a single FoundPose hypothesis improves the seven-core-BOP average from FoundPose `ARMSPD=52.2, AR=37.2` to GoTrack `ARMSPD=66.4, AR=56.0`, while still using one neural network. The runnable local benchmark is a scaled procedural substitute because full BOP data, CAD assets, DINOv2/CroCoV2 training, and leaderboard-scale evaluation are too large for the first portable reproduction.
+
 CPU job `28c4a43f-adb` completed with exit code 0 and validated the full environment. The coarse-pose baseline scored `0.625%` on pose success at 10 degrees / 10 cm, while the first compact learned-flow run also scored `0.625%`. Rotation AUC improved slightly (`34.66` to `35.41`), but translation AUC decreased (`4.98` to `4.67`), so this is only `method_runs`, not `core_claim`.
 
 The weak result indicated that the initial sparse repeated texture was a poor fit for the tiny CNN and short CPU training run. The current code now regenerates the synthetic benchmark with identifiable continuous surface texture and predicts template-to-frame flow by all-pairs feature correlation before the unchanged PnP-RANSAC pose-estimation stage.
@@ -19,7 +21,7 @@ CPU job `beb1b7af-ed9` completed with exit code 0 after that change. The coarse-
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
 - The compact model is a small dense CNN rather than the full transformer decoder. It preserves the central algorithmic path: predict flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
-- The successful core-claim run uses a deterministic feature-correlation flow predictor on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
+- The successful core-claim run uses an all-pairs feature-correlation flow estimator on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
 
 ## What Remains

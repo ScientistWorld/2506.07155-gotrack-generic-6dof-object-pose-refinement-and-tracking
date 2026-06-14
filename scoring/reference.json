@@ -1,7 +1,7 @@
 {
   "experiments": {
     "synthetic_pose_refinement": {
-      "description": "Scaled GoTrack pose-refinement reproduction on the procedural benchmark. Paper context: GoTrack improves FoundPose on BOP average AR from 37.2 to 56.0; this reference records the validated scaled benchmark values.",
+      "description": "Scaled executable GoTrack pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same flow-to-PnP claim.",
       "weight": 1.0,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
