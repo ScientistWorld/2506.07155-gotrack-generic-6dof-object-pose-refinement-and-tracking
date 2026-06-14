@@ -26,4 +26,4 @@
 - `python validate.py --compare` passed all scoring and separation checks inside the compute container.
 
 ## Stop Justification
-- Completed at milestone `core_claim`. Higher milestones would require real BOP subset evaluation, the full DINOv2/CroCoV2/DPT learned flow model, or the frame-to-frame tracking extension, which are beyond the current compact verified environment.
+- Completed at milestone `core_claim`.
