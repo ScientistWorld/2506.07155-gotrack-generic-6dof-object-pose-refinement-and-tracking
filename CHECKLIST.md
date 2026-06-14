@@ -8,8 +8,8 @@
 
 ## Scoring
 - [x] `scoring/reference.json`
-- [ ] Workspace validated via `python validate.py`
-- [ ] `scoring/scores.json`
+- [x] Workspace validated via `python validate.py`
+- [x] `scoring/scores.json`
 - [x] `scoring/EXPERIMENTS.md`
 - [x] `scoring/TARGETS.md`
 - [x] `scoring/CONSTRAINTS.md`
@@ -34,7 +34,7 @@
 - [x] No external pretrained models needed for compact run
 
 ## Milestones
-- [ ] `method_runs`
+- [x] `method_runs`
 - [ ] `core_claim`
 - [ ] `core_claim_plus`
 - [ ] `secondary_claims`

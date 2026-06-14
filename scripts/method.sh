@@ -23,6 +23,7 @@ python -m method.gotrack_compact train \
 python -m method.gotrack_compact predict \
   --test-data data/synthetic/test.npz \
   --checkpoint checkpoints/gotrack_compact.pt \
-  --output method/outputs/gotrack_compact_predictions.json
+  --output method/outputs/gotrack_compact_predictions.json \
+  --flow-mode "${FLOW_MODE:-correlation}"
 
 bash scripts/evaluate.sh

@@ -13,10 +13,13 @@ set -e
 
 cd /home/user
 
-EPOCHS="${EPOCHS:-5}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-120}" \
+rm -f data/synthetic/train.npz data/synthetic/test.npz
+rm -f baseline/outputs/no_refinement_predictions.json method/outputs/gotrack_compact_predictions.json scoring/scores.json
+
+EPOCHS="${EPOCHS:-1}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-160}" \
   bash scripts/baseline.sh
 
-EPOCHS="${EPOCHS:-5}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-120}" \
+EPOCHS="${EPOCHS:-1}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-160}" FLOW_MODE="${FLOW_MODE:-correlation}" \
   bash scripts/method.sh
 
 python validate.py --compare

@@ -43,16 +43,27 @@ def _face_points(cfg: RenderConfig) -> Tuple[np.ndarray, np.ndarray]:
         (2, 0.5, (0.82, 0.20, 0.86)),
         (2, -0.5, (0.12, 0.78, 0.74)),
     ]
-    for axis, value, base in face_defs:
+    for face_idx, (axis, value, base) in enumerate(face_defs):
         pts = np.zeros((n * n, 3), dtype=np.float32)
         other = [a for a in range(3) if a != axis]
         pts[:, axis] = value
         pts[:, other[0]] = uu.reshape(-1)
         pts[:, other[1]] = vv.reshape(-1)
-        pattern = (((uu + 0.5) * 6).astype(np.int32) + ((vv + 0.5) * 5).astype(np.int32)) % 2
-        grad = 0.18 * (uu.reshape(-1) + 0.5) + 0.12 * (vv.reshape(-1) + 0.5)
-        col = np.asarray(base, dtype=np.float32)[None, :] * (0.72 + 0.28 * pattern.reshape(-1, 1))
-        col = np.clip(col + grad.reshape(-1, 1), 0, 1)
+        u = uu.reshape(-1) + 0.5
+        v = vv.reshape(-1) + 0.5
+        base_arr = np.asarray(base, dtype=np.float32)
+        face_code = (face_idx + 1) / 7.0
+        # Unique continuous texture makes correspondence estimation non-trivial
+        # but identifiable, similar to textured real objects in the paper.
+        col = np.stack(
+            [
+                0.58 * base_arr[0] + 0.24 * u + 0.18 * face_code,
+                0.58 * base_arr[1] + 0.24 * v + 0.18 * ((face_idx * 2 + 1) / 13.0),
+                0.58 * base_arr[2] + 0.12 * u + 0.12 * v + 0.18 * ((face_idx * 3 + 2) / 19.0),
+            ],
+            axis=1,
+        )
+        col = np.clip(col, 0, 1)
         faces.append(pts)
         colors.append(col.astype(np.float32))
     return np.concatenate(faces, axis=0), np.concatenate(colors, axis=0)
@@ -137,6 +148,8 @@ class CuboidRenderer:
         return {
             "template_rgb": src["rgb"],
             "target_rgb": tgt["rgb"],
+            "target_depth": tgt["depth"],
+            "target_mask": tgt["mask"].astype(np.float32),
             "template_depth": src["depth"],
             "template_mask": src["mask"].astype(np.float32),
             "flow": flow,

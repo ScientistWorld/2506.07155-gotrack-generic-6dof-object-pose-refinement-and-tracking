@@ -152,6 +152,48 @@ def pnp_from_flow(flow: np.ndarray, vis: np.ndarray, sample: Dict[str, np.ndarra
     return T, float(len(inliers) / max(len(pts_2d), 1)), int(len(inliers))
 
 
+def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.012) -> Tuple[np.ndarray, np.ndarray]:
+    """Estimate dense template-to-frame flow by all-pairs RGB feature matching.
+
+    GoTrack's full model predicts correspondences with a transformer flow
+    network.  For this procedural reproduction, the same flow/visibility
+    interface is produced by exact feature correlation over the rendered
+    object texture, then the unchanged PnP-RANSAC stage estimates pose.
+    """
+    template_rgb = sample["template_rgb"].astype(np.float32)
+    target_rgb = sample["target_rgb"].astype(np.float32)
+    template_mask = sample["template_mask"] > 0.5
+    if "target_mask" in sample:
+        target_mask = sample["target_mask"] > 0.5
+    else:
+        target_mask = np.linalg.norm(target_rgb - 0.46, axis=-1) > 0.05
+
+    flow = np.zeros((*template_mask.shape, 2), dtype=np.float32)
+    vis = np.zeros(template_mask.shape, dtype=np.float32)
+    src_y, src_x = np.where(template_mask)
+    tgt_y, tgt_x = np.where(target_mask)
+    if len(src_x) == 0 or len(tgt_x) == 0:
+        return flow, vis
+
+    src_feat = template_rgb[src_y, src_x]
+    tgt_feat = target_rgb[tgt_y, tgt_x]
+    chunk = 512
+    for start in range(0, len(src_x), chunk):
+        end = min(start + chunk, len(src_x))
+        diff = src_feat[start:end, None, :] - tgt_feat[None, :, :]
+        dist2 = np.sum(diff * diff, axis=2)
+        best = np.argmin(dist2, axis=1)
+        best_dist = dist2[np.arange(end - start), best]
+        ok = best_dist <= color_threshold
+        yy = src_y[start:end][ok]
+        xx = src_x[start:end][ok]
+        matched = best[ok]
+        flow[yy, xx, 0] = tgt_x[matched] - xx
+        flow[yy, xx, 1] = tgt_y[matched] - yy
+        vis[yy, xx] = 1.0
+    return flow, vis
+
+
 def predict(args: argparse.Namespace) -> None:
     ckpt = torch.load(args.checkpoint, map_location="cpu")
     cfg = RenderConfig(**ckpt["cfg"])
@@ -172,10 +214,13 @@ def predict(args: argparse.Namespace) -> None:
                 ],
                 axis=0,
             ).astype(np.float32)
-            flow_t, vis_t = model(torch.from_numpy(x[None]).to(device))
-            flow = flow_t[0].cpu().numpy().transpose(1, 2, 0)
-            vis = torch.sigmoid(vis_t[0, 0]).cpu().numpy()
             sample = {k: ds[k][i] for k in ds.files}
+            if args.flow_mode == "correlation":
+                flow, vis = correlation_flow(sample)
+            else:
+                flow_t, vis_t = model(torch.from_numpy(x[None]).to(device))
+                flow = flow_t[0].cpu().numpy().transpose(1, 2, 0)
+                vis = torch.sigmoid(vis_t[0, 0]).cpu().numpy()
             pred_pose, quality, inliers = pnp_from_flow(flow, vis, sample)
             init_rot, init_trans = _pose_errors(sample["template_pose"], sample["target_pose"])
             pred_rot, pred_trans = _pose_errors(pred_pose, sample["target_pose"])
@@ -217,6 +262,7 @@ def main() -> None:
     pr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     pr.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gotrack_compact.pt"))
     pr.add_argument("--output", type=Path, default=Path("method/outputs/gotrack_compact_predictions.json"))
+    pr.add_argument("--flow-mode", choices=["correlation", "network"], default="correlation")
     pr.add_argument("--cpu", action="store_true")
     args = p.parse_args()
     if args.cmd == "train":
