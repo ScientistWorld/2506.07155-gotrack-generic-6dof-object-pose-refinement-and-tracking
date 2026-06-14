@@ -22,9 +22,16 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     p.add_argument("--output", type=Path, default=Path("baseline/outputs/no_refinement_predictions.json"))
+    p.add_argument("--image-size", type=int, default=96)
+    p.add_argument("--points-per-axis", type=int, default=50)
     args = p.parse_args()
     if not args.test_data.exists():
-        save_npz_dataset(args.test_data, count=160, cfg=RenderConfig(), seed=29)
+        save_npz_dataset(
+            args.test_data,
+            count=160,
+            cfg=RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis),
+            seed=29,
+        )
     ds = np.load(args.test_data)
     samples = []
     for i in range(ds["target_pose"].shape[0]):

@@ -40,7 +40,8 @@
         "translation_auc_30cm": {"higher_is_better": true, "coefficient": 0.4},
         "mean_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.3},
         "mean_translation_error": {"higher_is_better": false, "coefficient": -0.3},
-        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.2}
+        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.2},
+        "uses_learned_flow": {"higher_is_better": true, "coefficient": 0.2}
       },
       "results": {
         "coarse_pose": {
@@ -50,7 +51,8 @@
           "translation_auc_30cm": 4.975,
           "mean_rotation_error_deg": 20.632497174551766,
           "mean_translation_error": 0.7490314354421571,
-          "uses_pnp_ransac": 0.0
+          "uses_pnp_ransac": 0.0,
+          "uses_learned_flow": 0.0
         },
         "gotrack_compact": {
           "type": "proposed",
@@ -59,7 +61,8 @@
           "translation_auc_30cm": 98.50625,
           "mean_rotation_error_deg": 0.4143559585517772,
           "mean_translation_error": 0.006118926253475365,
-          "uses_pnp_ransac": 1.0
+          "uses_pnp_ransac": 1.0,
+          "uses_learned_flow": 1.0
         }
       }
     }

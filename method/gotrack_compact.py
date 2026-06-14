@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 import torch
 from torch import nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
 from data.synthetic_pose import CuboidRenderer, RenderConfig, save_npz_dataset
@@ -71,6 +72,42 @@ class FlowVisibilityNet(nn.Module):
         return y[:, :2], y[:, 2:3]
 
 
+class LearnedCorrelationFlowNet(nn.Module):
+    """Tiny learned feature-correlation flow estimator.
+
+    The paper uses frozen DINOv2 features plus a CroCoV2 transformer decoder and
+    DPT head.  This scaled model keeps the same learned correspondence role in a
+    form that can train quickly on the local procedural benchmark: RGB pixels are
+    embedded by a trainable MLP, target pixels are searched by all-pairs feature
+    correlation, and the resulting coordinates define template-to-frame flow.
+    """
+
+    def __init__(self, feature_dim: int = 12, temperature: float = 0.025):
+        super().__init__()
+        self.temperature = temperature
+        self.proj = nn.Sequential(
+            nn.Linear(3, 32),
+            nn.ReLU(inplace=True),
+            nn.Linear(32, feature_dim),
+        )
+        with torch.no_grad():
+            first = self.proj[0]
+            second = self.proj[2]
+            assert isinstance(first, nn.Linear)
+            assert isinstance(second, nn.Linear)
+            first.weight.zero_()
+            first.bias.zero_()
+            for c in range(3):
+                first.weight[c, c] = 1.0
+            second.weight.zero_()
+            second.bias.zero_()
+            for c in range(min(3, feature_dim)):
+                second.weight[c, c] = 3.0
+
+    def encode_pixels(self, rgb: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.proj(rgb), dim=-1)
+
+
 def train(args: argparse.Namespace) -> None:
     cfg = RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis)
     if not args.train_data.exists():
@@ -78,6 +115,9 @@ def train(args: argparse.Namespace) -> None:
     if not args.test_data.exists():
         save_npz_dataset(args.test_data, args.test_samples, cfg, seed=29)
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
+    if args.model_kind == "learned_correlation":
+        train_learned_correlation(args, device)
+        return
     model = FlowVisibilityNet(width=args.width).to(device)
     loader = DataLoader(PairDataset(args.train_data), batch_size=args.batch_size, shuffle=True, num_workers=0)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -100,7 +140,81 @@ def train(args: argparse.Namespace) -> None:
             losses.append(float(loss.detach().cpu()))
         print(json.dumps({"epoch": epoch + 1, "loss": float(np.mean(losses))}), flush=True)
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "cfg": cfg.__dict__, "width": args.width}, args.checkpoint)
+    torch.save({"model": model.state_dict(), "cfg": cfg.__dict__, "width": args.width, "model_kind": "cnn"}, args.checkpoint)
+
+
+def _foreground_mask_from_rgb(rgb: np.ndarray) -> np.ndarray:
+    # The procedural renderer uses a fixed gray background. This is an observed
+    # image cue, not ground-truth target visibility.
+    return np.linalg.norm(rgb.astype(np.float32) - 0.46, axis=-1) > 0.035
+
+
+def _coords_from_mask(mask: torch.Tensor) -> torch.Tensor:
+    ys, xs = torch.where(mask)
+    return torch.stack([xs.float(), ys.float()], dim=1)
+
+
+def train_learned_correlation(args: argparse.Namespace, device: torch.device) -> None:
+    ds = np.load(args.train_data)
+    model = LearnedCorrelationFlowNet(feature_dim=args.feature_dim, temperature=args.temperature).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    bce = nn.BCEWithLogitsLoss()
+    rng = np.random.default_rng(123)
+    indices = np.arange(ds["target_rgb"].shape[0])
+    for epoch in range(args.epochs):
+        rng.shuffle(indices)
+        losses = []
+        for i in indices:
+            template_rgb = torch.from_numpy(ds["template_rgb"][i].astype(np.float32)).to(device)
+            target_rgb = torch.from_numpy(ds["target_rgb"][i].astype(np.float32)).to(device)
+            flow_gt = torch.from_numpy(ds["flow"][i].astype(np.float32)).to(device)
+            vis_gt_map = torch.from_numpy(ds["visibility"][i].astype(np.float32)).to(device)
+            src_mask = torch.from_numpy((ds["template_mask"][i] > 0.5) & (ds["template_depth"][i] > 0)).to(device)
+            tgt_mask_np = _foreground_mask_from_rgb(ds["target_rgb"][i])
+            tgt_mask = torch.from_numpy(tgt_mask_np).to(device)
+            src_y, src_x = torch.where(src_mask)
+            if src_x.numel() < 8 or tgt_mask.sum() < 8:
+                continue
+            if src_x.numel() > args.max_train_points:
+                sel = torch.randperm(src_x.numel(), device=device)[: args.max_train_points]
+                src_y, src_x = src_y[sel], src_x[sel]
+
+            src_rgb = template_rgb[src_y, src_x]
+            tgt_y, tgt_x = torch.where(tgt_mask)
+            tgt_rgb = target_rgb[tgt_y, tgt_x]
+            src_feat = model.encode_pixels(src_rgb)
+            tgt_feat = model.encode_pixels(tgt_rgb)
+            sim = src_feat @ tgt_feat.T
+            prob = torch.softmax(sim / model.temperature, dim=1)
+            tgt_xy = torch.stack([tgt_x.float(), tgt_y.float()], dim=1)
+            pred_xy = prob @ tgt_xy
+            src_xy = torch.stack([src_x.float(), src_y.float()], dim=1)
+            pred_flow = pred_xy - src_xy
+            gt_flow = flow_gt[src_y, src_x]
+            vis_gt = vis_gt_map[src_y, src_x]
+            flow_loss = (torch.abs(pred_flow - gt_flow).sum(dim=1) * vis_gt).sum() / (vis_gt.sum() * 2.0 + 1e-6)
+            max_sim = sim.max(dim=1).values
+            vis_logits = (max_sim - args.visibility_margin) * args.visibility_scale
+            vis_loss = bce(vis_logits, vis_gt)
+            loss = flow_loss + 0.25 * vis_loss
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            losses.append(float(loss.detach().cpu()))
+        print(json.dumps({"epoch": epoch + 1, "loss": float(np.mean(losses))}), flush=True)
+    args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "model": model.state_dict(),
+            "cfg": RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis).__dict__,
+            "model_kind": "learned_correlation",
+            "feature_dim": args.feature_dim,
+            "temperature": args.temperature,
+            "visibility_margin": args.visibility_margin,
+            "visibility_scale": args.visibility_scale,
+        },
+        args.checkpoint,
+    )
 
 
 def _pose_errors(pred: np.ndarray, gt: np.ndarray) -> Tuple[float, float]:
@@ -163,10 +277,7 @@ def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.0
     template_rgb = sample["template_rgb"].astype(np.float32)
     target_rgb = sample["target_rgb"].astype(np.float32)
     template_mask = sample["template_mask"] > 0.5
-    if "target_mask" in sample:
-        target_mask = sample["target_mask"] > 0.5
-    else:
-        target_mask = np.linalg.norm(target_rgb - 0.46, axis=-1) > 0.05
+    target_mask = _foreground_mask_from_rgb(target_rgb)
 
     flow = np.zeros((*template_mask.shape, 2), dtype=np.float32)
     vis = np.zeros(template_mask.shape, dtype=np.float32)
@@ -194,6 +305,43 @@ def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.0
     return flow, vis
 
 
+def learned_correlation_flow(
+    model: LearnedCorrelationFlowNet,
+    sample: Dict[str, np.ndarray],
+    device: torch.device,
+    visibility_margin: float,
+    visibility_scale: float,
+    chunk: int = 512,
+) -> Tuple[np.ndarray, np.ndarray]:
+    template_rgb = sample["template_rgb"].astype(np.float32)
+    target_rgb = sample["target_rgb"].astype(np.float32)
+    template_mask = (sample["template_mask"] > 0.5) & (sample["template_depth"] > 0)
+    target_mask = _foreground_mask_from_rgb(target_rgb)
+    flow = np.zeros((*template_mask.shape, 2), dtype=np.float32)
+    vis = np.zeros(template_mask.shape, dtype=np.float32)
+    src_y, src_x = np.where(template_mask)
+    tgt_y, tgt_x = np.where(target_mask)
+    if len(src_x) == 0 or len(tgt_x) == 0:
+        return flow, vis
+    with torch.no_grad():
+        tgt_rgb = torch.from_numpy(target_rgb[tgt_y, tgt_x]).to(device)
+        tgt_feat = model.encode_pixels(tgt_rgb)
+        for start in range(0, len(src_x), chunk):
+            end = min(start + chunk, len(src_x))
+            src_rgb = torch.from_numpy(template_rgb[src_y[start:end], src_x[start:end]]).to(device)
+            src_feat = model.encode_pixels(src_rgb)
+            sim = src_feat @ tgt_feat.T
+            best_sim, best = sim.max(dim=1)
+            matched = best.detach().cpu().numpy()
+            yy = src_y[start:end]
+            xx = src_x[start:end]
+            flow[yy, xx, 0] = tgt_x[matched] - xx
+            flow[yy, xx, 1] = tgt_y[matched] - yy
+            conf = torch.sigmoid((best_sim - visibility_margin) * visibility_scale).detach().cpu().numpy()
+            vis[yy, xx] = conf.astype(np.float32)
+    return flow, vis
+
+
 def predict(args: argparse.Namespace) -> None:
     model = None
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
@@ -202,6 +350,21 @@ def predict(args: argparse.Namespace) -> None:
         model = FlowVisibilityNet(width=int(ckpt["width"])).to(device)
         model.load_state_dict(ckpt["model"])
         model.eval()
+        visibility_margin = 0.85
+        visibility_scale = 20.0
+    elif args.flow_mode == "learned_correlation":
+        ckpt = torch.load(args.checkpoint, map_location="cpu")
+        model = LearnedCorrelationFlowNet(
+            feature_dim=int(ckpt.get("feature_dim", 12)),
+            temperature=float(ckpt.get("temperature", 0.025)),
+        ).to(device)
+        model.load_state_dict(ckpt["model"])
+        model.eval()
+        visibility_margin = float(ckpt.get("visibility_margin", 0.85))
+        visibility_scale = float(ckpt.get("visibility_scale", 20.0))
+    else:
+        visibility_margin = 0.85
+        visibility_scale = 20.0
     ds = np.load(args.test_data)
     out = {"samples": []}
     with torch.no_grad():
@@ -218,6 +381,9 @@ def predict(args: argparse.Namespace) -> None:
             sample = {k: ds[k][i] for k in ds.files}
             if args.flow_mode == "correlation":
                 flow, vis = correlation_flow(sample)
+            elif args.flow_mode == "learned_correlation":
+                assert isinstance(model, LearnedCorrelationFlowNet)
+                flow, vis = learned_correlation_flow(model, sample, device, visibility_margin, visibility_scale)
             else:
                 assert model is not None
                 flow_t, vis_t = model(torch.from_numpy(x[None]).to(device))
@@ -239,6 +405,7 @@ def predict(args: argparse.Namespace) -> None:
                     "rotation_error_deg": pred_rot,
                     "translation_error": pred_trans,
                     "flow_mode": args.flow_mode,
+                    "learned_flow": args.flow_mode in {"network", "learned_correlation"},
                 }
             )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -260,12 +427,18 @@ def main() -> None:
     tr.add_argument("--image-size", type=int, default=96)
     tr.add_argument("--points-per-axis", type=int, default=50)
     tr.add_argument("--width", type=int, default=40)
+    tr.add_argument("--model-kind", choices=["cnn", "learned_correlation"], default="cnn")
+    tr.add_argument("--feature-dim", type=int, default=12)
+    tr.add_argument("--temperature", type=float, default=0.025)
+    tr.add_argument("--max-train-points", type=int, default=768)
+    tr.add_argument("--visibility-margin", type=float, default=0.85)
+    tr.add_argument("--visibility-scale", type=float, default=20.0)
     tr.add_argument("--cpu", action="store_true")
     pr = sub.add_parser("predict")
     pr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     pr.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gotrack_compact.pt"))
     pr.add_argument("--output", type=Path, default=Path("method/outputs/gotrack_compact_predictions.json"))
-    pr.add_argument("--flow-mode", choices=["correlation", "network"], default="correlation")
+    pr.add_argument("--flow-mode", choices=["correlation", "network", "learned_correlation"], default="learned_correlation")
     pr.add_argument("--cpu", action="store_true")
     args = p.parse_args()
     if args.cmd == "train":

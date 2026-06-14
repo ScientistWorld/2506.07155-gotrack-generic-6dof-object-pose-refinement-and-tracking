@@ -5,8 +5,9 @@
 - Read the GoTrack paper and identified the core reproducible claim: template-to-frame flow and visibility can refine coarse 6DoF object poses through 2D-3D correspondences and PnP-RANSAC.
 - Cloned the official GoTrack repository into `method/gotrack_official/` for reference.
 - Implemented a compact GoTrack-style reproduction on a procedural RGB-D pose-refinement benchmark.
-- Added an independent evaluator that reads method and baseline prediction artifacts and writes `scoring/scores.json`.
+- Added an independent evaluator that reads method and baseline prediction artifacts, recomputes pose errors from the held-out test dataset, and writes `scoring/scores.json`.
 - Continuation audit found the method and evaluator separation sound, but tightened the default method path to avoid training an unused CNN before running the all-pairs flow estimator.
+- Current iteration found that the deterministic all-pairs color matcher was too weak as a milestone basis. The default submitted path now trains a learned feature-correlation flow/visibility predictor before applying the unchanged depth-lifting and PnP-RANSAC pose stage.
 
 ## Results Achieved
 
@@ -22,17 +23,19 @@ Continuation audit change: the default `scripts/method.sh` path now skips CNN tr
 
 CPU test job `d11e5c40-a35` completed with exit code 0 after the audit cleanup. It regenerated the synthetic benchmark, ran the coarse-pose baseline, ran the compact GoTrack all-pairs flow-to-PnP method, wrote `scoring/scores.json`, and passed `python validate.py --compare` in the container. The reproduced scores remained stable: baseline `0.625%` pose success versus GoTrack compact `100.0%`, with `uses_pnp_ransac = 1.0`.
 
+The current submitted run is expected to replace those stale deterministic scores with a learned-flow run. Until that job finishes and demonstrates improvement over the coarse-pose baseline with `uses_learned_flow = 1.0`, the milestone remains `method_runs`.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
-- The optional learned compact model is a small dense CNN rather than the full transformer decoder. The default successful path uses all-pairs feature matching instead of a learned DINOv2/CroCoV2/DPT dense predictor. It preserves the central downstream algorithmic path: produce flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
-- The successful core-claim run uses an all-pairs feature-correlation flow estimator on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
+- The compact default learned model is a small RGB feature-correlation flow predictor rather than the full frozen DINOv2/CroCoV2/DPT network. It preserves the central algorithmic path: learn template-to-frame flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
+- The deterministic all-pairs matcher remains available only as a diagnostic fallback and is not the basis for the current milestone claim.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
 
 ## What Remains
 
 - Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
-- Current milestone is `core_claim`; the packaged gym is usable for future agents on the scaled pose-refinement task.
+- Current milestone is `method_runs` pending the learned-flow verification job. If the learned-flow path improves over the no-refinement baseline, the next update can restore `core_claim` for the scaled pose-refinement task.
 
 ## Issues
 

@@ -29,4 +29,5 @@ mkdir -p scoring
 python -m eval.evaluate_pose \
   --baseline baseline/outputs/no_refinement_predictions.json \
   --gotrack method/outputs/gotrack_compact_predictions.json \
+  --test-data data/synthetic/test.npz \
   --scores scoring/scores.json

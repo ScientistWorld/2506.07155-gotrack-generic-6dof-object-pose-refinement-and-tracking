@@ -10,7 +10,7 @@ set -e
 
 cd /home/user
 
-if [ "${FLOW_MODE:-correlation}" = "network" ]; then
+if [ "${FLOW_MODE:-learned_correlation}" = "network" ]; then
   python -m method.gotrack_compact train \
     --train-data data/synthetic/train.npz \
     --test-data data/synthetic/test.npz \
@@ -19,7 +19,25 @@ if [ "${FLOW_MODE:-correlation}" = "network" ]; then
     --test-samples "${TEST_SAMPLES:-160}" \
     --epochs "${EPOCHS:-8}" \
     --batch-size "${BATCH_SIZE:-32}" \
-    --width "${MODEL_WIDTH:-40}"
+    --image-size "${IMAGE_SIZE:-64}" \
+    --points-per-axis "${POINTS_PER_AXIS:-42}" \
+    --width "${MODEL_WIDTH:-40}" \
+    --model-kind cnn
+elif [ "${FLOW_MODE:-learned_correlation}" = "learned_correlation" ]; then
+  python -m method.gotrack_compact train \
+    --train-data data/synthetic/train.npz \
+    --test-data data/synthetic/test.npz \
+    --checkpoint checkpoints/gotrack_compact.pt \
+    --train-samples "${TRAIN_SAMPLES:-360}" \
+    --test-samples "${TEST_SAMPLES:-160}" \
+    --epochs "${EPOCHS:-3}" \
+    --batch-size 1 \
+    --lr "${LR:-0.001}" \
+    --image-size "${IMAGE_SIZE:-64}" \
+    --points-per-axis "${POINTS_PER_AXIS:-42}" \
+    --model-kind learned_correlation \
+    --feature-dim "${FEATURE_DIM:-12}" \
+    --max-train-points "${MAX_TRAIN_POINTS:-768}"
 else
   python - <<'PY'
 from pathlib import Path
@@ -38,6 +56,6 @@ python -m method.gotrack_compact predict \
   --test-data data/synthetic/test.npz \
   --checkpoint checkpoints/gotrack_compact.pt \
   --output method/outputs/gotrack_compact_predictions.json \
-  --flow-mode "${FLOW_MODE:-correlation}"
+  --flow-mode "${FLOW_MODE:-learned_correlation}"
 
 bash scripts/evaluate.sh

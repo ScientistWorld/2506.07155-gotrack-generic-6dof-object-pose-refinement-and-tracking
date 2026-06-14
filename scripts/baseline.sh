@@ -19,6 +19,8 @@ cd /home/user
 
 python -m baseline.no_refinement \
   --test-data data/synthetic/test.npz \
-  --output baseline/outputs/no_refinement_predictions.json
+  --output baseline/outputs/no_refinement_predictions.json \
+  --image-size "${IMAGE_SIZE:-64}" \
+  --points-per-axis "${POINTS_PER_AXIS:-42}"
 
 bash scripts/evaluate.sh
