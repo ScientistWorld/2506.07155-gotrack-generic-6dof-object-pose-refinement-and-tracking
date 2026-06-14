@@ -12,11 +12,11 @@
           "uses_learned_flow": 0.0
         },
         "gotrack_compact": {
-          "mean_rotation_error_deg": 7.798895991710775,
-          "mean_translation_error": 0.119433279990335,
-          "pose_success_10deg_10cm": 83.125,
-          "rotation_auc_30deg": 85.91249999999997,
-          "translation_auc_30cm": 80.20625000000004,
+          "mean_rotation_error_deg": 10.651887602742397,
+          "mean_translation_error": 2828917350.5417976,
+          "pose_success_10deg_10cm": 78.75,
+          "rotation_auc_30deg": 82.23750000000001,
+          "translation_auc_30cm": 76.39375000000001,
           "uses_pnp_ransac": 0.9875,
           "uses_learned_flow": 1.0
         }
