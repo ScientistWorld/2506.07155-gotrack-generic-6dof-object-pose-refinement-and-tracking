@@ -22,13 +22,13 @@ GoTrack refines object pose through dense correspondence estimation. It renders 
 
 The full paper uses frozen DINOv2 ViT-S features, a CroCoV2-style two-branch transformer decoder, a DPT dense prediction head, 280 px crops, five refinement iterations, and 400 PnP-RANSAC iterations. Tracking adds frame-to-frame optical flow and reuses propagated inlier correspondences until the inlier ratio falls below a threshold.
 
-This workspace includes the official public repository in `method/gotrack_official/` for reference. The runnable reproduction in `method/gotrack_compact.py` is scaled down: it trains a small dense CNN on generated RGB-D cuboid pairs instead of training the full DINOv2-transformer model on MegaPose-GSO. The core computational path remains the paper's flow plus visibility, depth lifting, weighted correspondences, and PnP-RANSAC pose fitting.
+This workspace includes the official public repository in `method/gotrack_official/` for reference. The runnable reproduction in `method/gotrack_compact.py` is scaled down: the default path trains a small shared dense image encoder plus learned visibility head on generated RGB-D cuboid pairs instead of training the full frozen-DINOv2, CroCoV2 decoder, and DPT head on MegaPose-GSO. It still predicts template-to-crop correspondences by learned feature correlation before the same depth lifting, correspondence filtering, and PnP-RANSAC pose fitting used by the paper.
 
 ---
 
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes `method/outputs/gotrack_compact_predictions.json` or an equivalent file with predicted pose matrices and per-sample diagnostics.
+Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes `method/outputs/gotrack_compact_predictions.json` or an equivalent file with predicted pose matrices and per-sample diagnostics. Pose errors are recomputed by `eval/` from `pred_pose` and the held-out `data/synthetic/test.npz` ground truth.
 
 Metrics:
 
@@ -37,6 +37,7 @@ Metrics:
 - `translation_auc_30cm`: recall AUC over translation-error thresholds from 0 to 0.30 model units.
 - `mean_rotation_error_deg` and `mean_translation_error`: lower is better.
 - `uses_pnp_ransac`: constraint metric indicating that predictions came through the correspondence-to-PnP path rather than direct pose regression.
+- `uses_learned_flow`: constraint metric indicating that the correspondence field was produced by a trained flow/visibility predictor rather than the deterministic diagnostic matcher.
 
 The baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
 
@@ -102,12 +103,38 @@ The baseline artifact is produced by `baseline/no_refinement.py`, which leaves t
 
 </details>
 
+### Iteration 3: gpt-5.5
+- **Milestone**: `core_claim` | **Status**: error
+- **Working time**: 41m | **GPU**: 0.1h
+- **Jobs**: 5 total (5 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-14 04:49] - method_runs
+- Audited the prior compact reproduction and found that the default successful path used deterministic color correlation rather than a learned GoTrack-style correspondence predictor.
+- Added a learned feature-correlation flow/visibility predictor and updated the next submitted job to verify that path before claiming `core_claim`.
+- Strengthened evaluation so pose errors are recomputed from held-out test labels instead of trusting method-reported error fields.
+
+### [2026-06-14 05:00] - method_runs
+- Continued the audit and confirmed the checked-in scores are stale deterministic-correlation artifacts, not valid learned-flow evidence.
+- Replaced the pixel-only learned matcher with a compact dense encoder plus learned visibility head, and tightened evaluation constraints to report per-sample fractions for learned flow and PnP-RANSAC use.
+- Submitting a fresh learned-flow run before restoring `core_claim`.
+
+### [2026-06-14 05:07] - core_claim
+- Job `76507072-626` completed successfully and regenerated `scoring/scores.json` with learned-flow predictions on all 160 synthetic test samples.
+- The coarse-pose baseline scored `0.625%` pose success, while the compact GoTrack learned correspondence-to-PnP method scored `83.125%`.
+- All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
+- Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Stop Justification
-- Completed at milestone `method_runs`.
+- Completed at milestone `core_claim`.

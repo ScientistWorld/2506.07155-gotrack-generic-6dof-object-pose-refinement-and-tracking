@@ -21,4 +21,4 @@
 - Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
 
 ## Stop Justification
-- Not stopped. A polishing job is being submitted after reaching `core_claim`.
+- Completed at milestone `core_claim`.
