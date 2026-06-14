@@ -21,8 +21,6 @@ def summarize(path: Path) -> dict[str, float]:
     samples = data["samples"]
     rot = [float(s["rotation_error_deg"]) for s in samples]
     trans = [float(s["translation_error"]) for s in samples]
-    init_rot = [float(s["initial_rotation_error_deg"]) for s in samples]
-    init_trans = [float(s["initial_translation_error"]) for s in samples]
     success = [r < 10.0 and t < 0.10 for r, t in zip(rot, trans)]
     return {
         "mean_rotation_error_deg": mean(rot),
@@ -30,9 +28,6 @@ def summarize(path: Path) -> dict[str, float]:
         "pose_success_10deg_10cm": 100.0 * sum(success) / len(success),
         "rotation_auc_30deg": auc(rot, 30.0),
         "translation_auc_30cm": auc(trans, 0.30),
-        "mean_initial_rotation_error_deg": mean(init_rot),
-        "mean_initial_translation_error": mean(init_trans),
-        "mean_quality": mean(float(s.get("quality", 0.0)) for s in samples),
         "uses_pnp_ransac": 1.0 if any(int(s.get("inliers", 0)) > 0 for s in samples) else 0.0,
     }
 
