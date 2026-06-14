@@ -3,20 +3,22 @@
     "synthetic_pose_refinement": {
       "results": {
         "coarse_pose": {
-          "mean_rotation_error_deg": 20.632497174551766,
-          "mean_translation_error": 0.7490314354421571,
+          "mean_rotation_error_deg": 20.632494824956023,
+          "mean_translation_error": 0.7490314380731433,
           "pose_success_10deg_10cm": 0.625,
           "rotation_auc_30deg": 34.66250000000001,
           "translation_auc_30cm": 4.975,
-          "uses_pnp_ransac": 0.0
+          "uses_pnp_ransac": 0.0,
+          "uses_learned_flow": 0.0
         },
         "gotrack_compact": {
-          "mean_rotation_error_deg": 0.4143559585517772,
-          "mean_translation_error": 0.006118926253475365,
-          "pose_success_10deg_10cm": 100.0,
-          "rotation_auc_30deg": 99.13125,
-          "translation_auc_30cm": 98.50625,
-          "uses_pnp_ransac": 1.0
+          "mean_rotation_error_deg": 7.798895991710775,
+          "mean_translation_error": 0.119433279990335,
+          "pose_success_10deg_10cm": 83.125,
+          "rotation_auc_30deg": 85.91249999999997,
+          "translation_auc_30cm": 80.20625000000004,
+          "uses_pnp_ransac": 0.9875,
+          "uses_learned_flow": 1.0
         }
       }
     }
