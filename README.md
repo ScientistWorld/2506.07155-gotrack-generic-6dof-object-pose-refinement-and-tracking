@@ -76,7 +76,7 @@ The baseline artifact is produced by `baseline/no_refinement.py`, which leaves t
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `method_runs`.
