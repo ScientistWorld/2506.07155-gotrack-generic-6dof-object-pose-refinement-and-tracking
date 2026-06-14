@@ -2,20 +2,13 @@
 
 **Current: none**
 
-<!-- Milestone levels (update "Current" above as you progress):
-  none             — just started, no meaningful progress yet
-  method_runs      — the paper's method executes end-to-end without errors
-  core_claim       — minimum experiment supports the paper's central claim
-  core_claim_plus  — core claim reproduced on additional settings
-  secondary_claims — secondary results or contributions reproduced
-  majority         — more than half of reported results reproduced
-  near_complete    — most results reproduced, only minor gaps remain
-  full             — all reported results reproduced
--->
-
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-14 04:20] - none
+- Read the GoTrack paper and identified the flow/visibility-to-PnP pose refinement path as the core claim.
+- Cloned the official public implementation for reference.
+- Implemented a compact scaled reproduction with procedural RGB-D renderings, dense flow and visibility prediction, 2D-3D lifting, and PnP-RANSAC.
+- Prepared baseline, evaluation, scoring, environment, and run scripts for the first compute job.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped. First compute job is being submitted.

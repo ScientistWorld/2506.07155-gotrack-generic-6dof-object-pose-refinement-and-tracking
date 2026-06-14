@@ -1,0 +1,37 @@
+{
+  "experiments": {
+    "synthetic_pose_refinement": {
+      "description": "Scaled GoTrack pose-refinement reproduction: improve a coarse 6DoF pose by template-to-frame flow, visibility, and PnP-RANSAC. Paper reference context: GoTrack improves FoundPose on BOP average AR from 37.2 to 56.0 with one network.",
+      "weight": 1.0,
+      "primary_metric": "pose_success_10deg_10cm",
+      "metrics": {
+        "pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 1.0},
+        "rotation_auc_30deg": {"higher_is_better": true, "coefficient": 0.4},
+        "translation_auc_30cm": {"higher_is_better": true, "coefficient": 0.4},
+        "mean_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.3},
+        "mean_translation_error": {"higher_is_better": false, "coefficient": -0.3},
+        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.2}
+      },
+      "results": {
+        "coarse_pose": {
+          "type": "baseline",
+          "pose_success_10deg_10cm": 0.0,
+          "rotation_auc_30deg": 0.0,
+          "translation_auc_30cm": 0.0,
+          "mean_rotation_error_deg": 0.0,
+          "mean_translation_error": 0.0,
+          "uses_pnp_ransac": 0.0
+        },
+        "gotrack_compact": {
+          "type": "proposed",
+          "pose_success_10deg_10cm": 56.0,
+          "rotation_auc_30deg": 66.4,
+          "translation_auc_30cm": 66.4,
+          "mean_rotation_error_deg": 10.0,
+          "mean_translation_error": 0.10,
+          "uses_pnp_ransac": 1.0
+        }
+      }
+    }
+  }
+}

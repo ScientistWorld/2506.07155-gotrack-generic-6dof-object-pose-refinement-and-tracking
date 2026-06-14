@@ -26,5 +26,7 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+python -m eval.evaluate_pose \
+  --baseline baseline/outputs/no_refinement_predictions.json \
+  --gotrack method/outputs/gotrack_compact_predictions.json \
+  --scores scoring/scores.json

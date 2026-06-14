@@ -1,17 +1,7 @@
-# Problem Definition
+# Problem
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
+Estimate the 6DoF pose of a rigid object from an RGB crop, camera intrinsics, a CAD model, and a coarse initial pose. The output pose should better align the projected object model with the observed image than the initial pose.
 
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
+The runnable benchmark uses a procedural asymmetric cuboid with RGB-D renderings. Each sample provides a coarse-pose template view, a target image view, template depth, camera intrinsics, the initial pose, and the ground-truth target pose.
 
-## Research Question
-
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
-
-## Why It Matters
-
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+Success is measured by pose accuracy after refinement, compared with the baseline that keeps the coarse pose unchanged.

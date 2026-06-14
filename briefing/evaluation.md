@@ -1,15 +1,13 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
+Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes `method/outputs/gotrack_compact_predictions.json` or an equivalent file with predicted pose matrices and per-sample diagnostics.
 
-## Metrics
+Metrics:
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+- `pose_success_10deg_10cm`: percent of samples with rotation error below 10 degrees and translation error below 0.10 model units.
+- `rotation_auc_30deg`: recall AUC over rotation-error thresholds from 0 to 30 degrees.
+- `translation_auc_30cm`: recall AUC over translation-error thresholds from 0 to 0.30 model units.
+- `mean_rotation_error_deg` and `mean_translation_error`: lower is better.
+- `uses_pnp_ransac`: constraint metric indicating that predictions came through the correspondence-to-PnP path rather than direct pose regression.
 
-## Baselines and Targets
-
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
-
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+The baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.

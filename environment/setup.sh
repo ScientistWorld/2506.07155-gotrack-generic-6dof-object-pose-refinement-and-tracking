@@ -16,4 +16,8 @@
 
 set -e
 
-# uv pip install --system <packages>
+uv pip install --system \
+  numpy==1.26.4 \
+  opencv-python-headless==4.10.0.84 \
+  torch==2.3.1 \
+  torchvision==0.18.1

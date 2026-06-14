@@ -13,8 +13,10 @@ set -e
 
 cd /home/user
 
-# Example: train a model
-python method/train.py --epochs 10 --lr 0.001
+EPOCHS="${EPOCHS:-5}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-120}" \
+  bash scripts/baseline.sh
 
-# Example: evaluate
-bash scripts/evaluate.sh checkpoints/best.pt
+EPOCHS="${EPOCHS:-5}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-420}" TEST_SAMPLES="${TEST_SAMPLES:-120}" \
+  bash scripts/method.sh
+
+python validate.py --compare

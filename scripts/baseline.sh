@@ -17,4 +17,8 @@ set -e
 
 cd /home/user
 
-# TODO: run baseline
+python -m baseline.no_refinement \
+  --test-data data/synthetic/test.npz \
+  --output baseline/outputs/no_refinement_predictions.json
+
+bash scripts/evaluate.sh
