@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
-gpus: 1
-test: false
+action: submit
+gpus: 0
+test: true
 milestone: method_runs
-notes: ""
+notes: "Continuation audit fixed the default method path and paper-reference scoring. CPU test job will re-run baseline, compact all-pairs flow-to-PnP GoTrack reproduction, evaluation, and validation to restore core_claim."
