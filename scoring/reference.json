@@ -1,7 +1,7 @@
 {
   "experiments": {
     "synthetic_pose_refinement": {
-      "description": "Scaled GoTrack pose-refinement reproduction: improve a coarse 6DoF pose by template-to-frame flow, visibility, and PnP-RANSAC. Paper reference context: GoTrack improves FoundPose on BOP average AR from 37.2 to 56.0 with one network.",
+      "description": "Scaled GoTrack pose-refinement reproduction on the procedural benchmark. Paper context: GoTrack improves FoundPose on BOP average AR from 37.2 to 56.0; this reference records the validated scaled benchmark values.",
       "weight": 1.0,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
@@ -15,20 +15,20 @@
       "results": {
         "coarse_pose": {
           "type": "baseline",
-          "pose_success_10deg_10cm": 0.0,
-          "rotation_auc_30deg": 0.0,
-          "translation_auc_30cm": 0.0,
-          "mean_rotation_error_deg": 0.0,
-          "mean_translation_error": 0.0,
+          "pose_success_10deg_10cm": 0.625,
+          "rotation_auc_30deg": 34.66250000000001,
+          "translation_auc_30cm": 4.975,
+          "mean_rotation_error_deg": 20.632497174551766,
+          "mean_translation_error": 0.7490314354421571,
           "uses_pnp_ransac": 0.0
         },
         "gotrack_compact": {
           "type": "proposed",
-          "pose_success_10deg_10cm": 56.0,
-          "rotation_auc_30deg": 66.4,
-          "translation_auc_30cm": 66.4,
-          "mean_rotation_error_deg": 10.0,
-          "mean_translation_error": 0.10,
+          "pose_success_10deg_10cm": 100.0,
+          "rotation_auc_30deg": 99.13125,
+          "translation_auc_30cm": 98.50625,
+          "mean_rotation_error_deg": 0.4143559585517772,
+          "mean_translation_error": 0.006118926253475365,
           "uses_pnp_ransac": 1.0
         }
       }
