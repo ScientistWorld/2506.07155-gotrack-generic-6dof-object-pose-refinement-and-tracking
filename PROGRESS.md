@@ -20,6 +20,8 @@ CPU job `beb1b7af-ed9` completed with exit code 0 after that change. The coarse-
 
 Continuation audit change: the default `scripts/method.sh` path now skips CNN training unless `FLOW_MODE=network`. For the default `FLOW_MODE=correlation` reproduction, it generates the procedural RGB-D samples, estimates template-to-frame flow by all-pairs feature matching, lifts correspondences through template depth, and solves pose with PnP-RANSAC. A new scheduler run is pending to re-establish `core_claim` after this cleanup.
 
+CPU test job `d11e5c40-a35` completed with exit code 0 after the audit cleanup. It regenerated the synthetic benchmark, ran the coarse-pose baseline, ran the compact GoTrack all-pairs flow-to-PnP method, wrote `scoring/scores.json`, and passed `python validate.py --compare` in the container. The reproduced scores remained stable: baseline `0.625%` pose success versus GoTrack compact `100.0%`, with `uses_pnp_ransac = 1.0`.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
@@ -30,6 +32,7 @@ Continuation audit change: the default `scripts/method.sh` path now skips CNN tr
 ## What Remains
 
 - Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
+- Current milestone is `core_claim`; the packaged gym is usable for future agents on the scaled pose-refinement task.
 
 ## Issues
 

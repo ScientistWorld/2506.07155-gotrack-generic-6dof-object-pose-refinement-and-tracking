@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -19,5 +19,11 @@
 - Added a separate paper-reference experiment for the Table 1 BOP single-FoundPose refinement numbers.
 - A fresh scheduler run is required before restoring `core_claim`.
 
+### [2026-06-14 04:38] - core_claim
+- CPU test job `d11e5c40-a35` completed successfully with exit code 0.
+- The no-refinement coarse-pose baseline scored `0.625%` pose success at 10 degrees / 10 cm.
+- The compact GoTrack all-pairs template-to-frame flow plus PnP-RANSAC method scored `100.0%` pose success, `99.13125` rotation AUC, and `98.50625` translation AUC, with `uses_pnp_ransac = 1.0`.
+- `python validate.py --compare` passed all scoring and separation checks inside the compute container.
+
 ## Stop Justification
-- Not stopped. Current packaged environment is being re-verified after audit fixes.
+- Completed at milestone `core_claim`. Higher milestones would require real BOP subset evaluation, the full DINOv2/CroCoV2/DPT learned flow model, or the frame-to-frame tracking extension, which are beyond the current compact verified environment.
