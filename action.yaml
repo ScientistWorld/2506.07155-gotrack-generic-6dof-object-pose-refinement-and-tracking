@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
+action: done
 gpus: 0
 test: true
-milestone: method_runs
-notes: "Run regenerated synthetic benchmark with feature-correlation flow plus PnP-RANSAC to test the core pose-refinement claim."
+milestone: core_claim
+notes: "Core claim reproduced on the scaled synthetic pose-refinement benchmark; environment, scripts, evaluator, and scores are packaged and validated."

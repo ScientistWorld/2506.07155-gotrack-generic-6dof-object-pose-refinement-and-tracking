@@ -22,4 +22,4 @@
 - This supports the paper's central claim at scaled synthetic benchmark level: reliable template-to-frame correspondences plus visibility filtering can strongly refine coarse 6DoF object pose.
 
 ## Stop Justification
-- Stopping at `core_claim`: the reusable environment, baseline, method, evaluator, scoring files, and scripts are packaged and validated. Full-paper BOP/tracking reproduction remains out of scope for this compact run.
+- Completed at milestone `core_claim`.
