@@ -1,0 +1,24 @@
+{
+  "experiments": {
+    "synthetic_pose_refinement": {
+      "results": {
+        "coarse_pose": {
+          "mean_rotation_error_deg": 20.632497174551766,
+          "mean_translation_error": 0.7490314354421571,
+          "pose_success_10deg_10cm": 0.625,
+          "rotation_auc_30deg": 34.66250000000001,
+          "translation_auc_30cm": 4.975,
+          "uses_pnp_ransac": 0.0
+        },
+        "gotrack_compact": {
+          "mean_rotation_error_deg": 20.3457671666584,
+          "mean_translation_error": 0.740574857336469,
+          "pose_success_10deg_10cm": 0.625,
+          "rotation_auc_30deg": 35.4125,
+          "translation_auc_30cm": 4.674999999999999,
+          "uses_pnp_ransac": 1.0
+        }
+      }
+    }
+  }
+}
