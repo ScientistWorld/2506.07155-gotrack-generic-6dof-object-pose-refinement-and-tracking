@@ -129,6 +129,32 @@ The baseline artifact is produced by `baseline/no_refinement.py`, which leaves t
 
 </details>
 
+### Iteration 3: gpt-5.5
+- **Milestone**: `core_claim` | **Status**: error
+- **Working time**: 30m | **GPU**: 0.1h
+- **Jobs**: 5 total (5 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-14 04:49] - method_runs
+- Audited the prior compact reproduction and found that the default successful path used deterministic color correlation rather than a learned GoTrack-style correspondence predictor.
+- Added a learned feature-correlation flow/visibility predictor and updated the next submitted job to verify that path before claiming `core_claim`.
+- Strengthened evaluation so pose errors are recomputed from held-out test labels instead of trusting method-reported error fields.
+
+### [2026-06-14 05:00] - method_runs
+- Continued the audit and confirmed the checked-in scores are stale deterministic-correlation artifacts, not valid learned-flow evidence.
+- Replaced the pixel-only learned matcher with a compact dense encoder plus learned visibility head, and tightened evaluation constraints to report per-sample fractions for learned flow and PnP-RANSAC use.
+- Submitting a fresh learned-flow run before restoring `core_claim`.
+
+### [2026-06-14 05:07] - core_claim
+- Job `76507072-626` completed successfully and regenerated `scoring/scores.json` with learned-flow predictions on all 160 synthetic test samples.
+- The coarse-pose baseline scored `0.625%` pose success, while the compact GoTrack learned correspondence-to-PnP method scored `83.125%`.
+- All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
+- Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
+
+</details>
+
 
 ---
 
