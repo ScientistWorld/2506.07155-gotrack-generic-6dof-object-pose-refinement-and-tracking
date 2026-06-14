@@ -30,5 +30,5 @@
 action: submit
 gpus: 0
 test: true
-milestone: none
-notes: "CPU smoke job: install dependencies, run baseline plus compact GoTrack training/evaluation, and validate score output."
+milestone: method_runs
+notes: "Run regenerated synthetic benchmark with feature-correlation flow plus PnP-RANSAC to test the core pose-refinement claim."
