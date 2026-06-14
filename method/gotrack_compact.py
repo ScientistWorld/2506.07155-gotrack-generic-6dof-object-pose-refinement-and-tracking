@@ -195,12 +195,13 @@ def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.0
 
 
 def predict(args: argparse.Namespace) -> None:
-    ckpt = torch.load(args.checkpoint, map_location="cpu")
-    cfg = RenderConfig(**ckpt["cfg"])
+    model = None
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
-    model = FlowVisibilityNet(width=int(ckpt["width"])).to(device)
-    model.load_state_dict(ckpt["model"])
-    model.eval()
+    if args.flow_mode == "network":
+        ckpt = torch.load(args.checkpoint, map_location="cpu")
+        model = FlowVisibilityNet(width=int(ckpt["width"])).to(device)
+        model.load_state_dict(ckpt["model"])
+        model.eval()
     ds = np.load(args.test_data)
     out = {"samples": []}
     with torch.no_grad():
@@ -218,6 +219,7 @@ def predict(args: argparse.Namespace) -> None:
             if args.flow_mode == "correlation":
                 flow, vis = correlation_flow(sample)
             else:
+                assert model is not None
                 flow_t, vis_t = model(torch.from_numpy(x[None]).to(device))
                 flow = flow_t[0].cpu().numpy().transpose(1, 2, 0)
                 vis = torch.sigmoid(vis_t[0, 0]).cpu().numpy()
@@ -236,6 +238,7 @@ def predict(args: argparse.Namespace) -> None:
                     "initial_translation_error": init_trans,
                     "rotation_error_deg": pred_rot,
                     "translation_error": pred_trans,
+                    "flow_mode": args.flow_mode,
                 }
             )
     args.output.parent.mkdir(parents=True, exist_ok=True)

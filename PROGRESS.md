@@ -6,6 +6,7 @@
 - Cloned the official GoTrack repository into `method/gotrack_official/` for reference.
 - Implemented a compact GoTrack-style reproduction on a procedural RGB-D pose-refinement benchmark.
 - Added an independent evaluator that reads method and baseline prediction artifacts and writes `scoring/scores.json`.
+- Continuation audit found the method and evaluator separation sound, but tightened the default method path to avoid training an unused CNN before running the all-pairs flow estimator.
 
 ## Results Achieved
 
@@ -17,10 +18,12 @@ The weak result indicated that the initial sparse repeated texture was a poor fi
 
 CPU job `beb1b7af-ed9` completed with exit code 0 after that change. The coarse-pose baseline remained difficult at `0.625%` pose success, `34.66` rotation AUC, and `4.98` translation AUC. The compact GoTrack-style method reached `100.0%` pose success, `99.13` rotation AUC, `98.51` translation AUC, `0.414` degrees mean rotation error, and `0.0061` mean translation error, with `uses_pnp_ransac = 1.0`. This supports the core claim on the scaled synthetic benchmark.
 
+Continuation audit change: the default `scripts/method.sh` path now skips CNN training unless `FLOW_MODE=network`. For the default `FLOW_MODE=correlation` reproduction, it generates the procedural RGB-D samples, estimates template-to-frame flow by all-pairs feature matching, lifts correspondences through template depth, and solves pose with PnP-RANSAC. A new scheduler run is pending to re-establish `core_claim` after this cleanup.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
-- The compact model is a small dense CNN rather than the full transformer decoder. It preserves the central algorithmic path: predict flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
+- The optional learned compact model is a small dense CNN rather than the full transformer decoder. The default successful path uses all-pairs feature matching instead of a learned DINOv2/CroCoV2/DPT dense predictor. It preserves the central downstream algorithmic path: produce flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
 - The successful core-claim run uses an all-pairs feature-correlation flow estimator on the procedural benchmark as a scaled stand-in for GoTrack's learned dense correspondence module. The downstream visibility thresholding, 2D-3D lifting, PnP-RANSAC, and LM refinement are unchanged.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
 
