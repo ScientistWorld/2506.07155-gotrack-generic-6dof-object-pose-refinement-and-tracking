@@ -23,7 +23,11 @@ Continuation audit change: the default `scripts/method.sh` path now skips CNN tr
 
 CPU test job `d11e5c40-a35` completed with exit code 0 after the audit cleanup. It regenerated the synthetic benchmark, ran the coarse-pose baseline, ran the compact GoTrack all-pairs flow-to-PnP method, wrote `scoring/scores.json`, and passed `python validate.py --compare` in the container. The reproduced scores remained stable: baseline `0.625%` pose success versus GoTrack compact `100.0%`, with `uses_pnp_ransac = 1.0`.
 
-Continuation audit found that the checked-in `scoring/scores.json` is still a stale deterministic-correlation artifact and must not be used to restore `core_claim`. The method has been tightened to use a learned dense correspondence encoder plus learned visibility head, and evaluation now reports `uses_pnp_ransac` and `uses_learned_flow` as fractions across all evaluated samples. A fresh scheduler run is pending to replace the stale scores; until it demonstrates improvement over the coarse-pose baseline with `uses_learned_flow = 1.0`, the milestone remains `method_runs`.
+Continuation audit found that the then-checked-in `scoring/scores.json` was a stale deterministic-correlation artifact and could not be used to restore `core_claim`. The method was tightened to use a learned dense correspondence encoder plus learned visibility head, and evaluation now reports `uses_pnp_ransac` and `uses_learned_flow` as fractions across all evaluated samples.
+
+GPU test job `76507072-626` completed with exit code 0 in about 2 minutes. It regenerated the synthetic benchmark, trained the dense learned correspondence/visibility model for two epochs, ran PnP-RANSAC refinement, wrote `scoring/scores.json`, and passed `python validate.py --compare`. The coarse-pose baseline scored `0.625%` pose success at 10 degrees / 10 cm. The compact GoTrack method scored `83.125%` pose success, `85.91` rotation AUC, `80.21` translation AUC, `7.80` degrees mean rotation error, and `0.119` mean translation error. The learned-flow constraint is satisfied for all samples (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples. This restores `core_claim` for the scaled pose-refinement benchmark.
+
+Two difficult samples had zero PnP inliers and fell back to the initial pose. The current code adds a PnP retry schedule with lower visibility thresholds and wider reprojection tolerances while still using the same learned correspondence-to-PnP procedure. A short polishing job is being submitted to regenerate scores with that improvement.
 
 ## Deviations From Paper
 
@@ -35,7 +39,7 @@ Continuation audit found that the checked-in `scoring/scores.json` is still a st
 ## What Remains
 
 - Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
-- Current milestone is `method_runs` pending the learned-flow verification job. If the learned-flow path improves over the no-refinement baseline, the next update can restore `core_claim` for the scaled pose-refinement task.
+- Current milestone is `core_claim`. Higher milestones would require an additional validated setting, real BOP subset evaluation, the full DINOv2/CroCoV2 network, or the frame-to-frame tracking extension.
 
 ## Issues
 

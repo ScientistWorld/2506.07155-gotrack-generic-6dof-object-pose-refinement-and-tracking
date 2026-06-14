@@ -279,36 +279,42 @@ def _lift_points(depth: np.ndarray, K: np.ndarray) -> np.ndarray:
 
 
 def pnp_from_flow(flow: np.ndarray, vis: np.ndarray, sample: Dict[str, np.ndarray], threshold: float = 0.45) -> Tuple[np.ndarray, float, int]:
-    mask = (sample["template_mask"] > 0.5) & (sample["template_depth"] > 0) & (vis > threshold)
-    ys, xs = np.where(mask)
-    if len(xs) < 8:
-        return sample["template_pose"].copy(), 0.0, 0
-    pts_template_cam = _lift_points(sample["template_depth"], sample["K"])[ys, xs]
+    retry_schedule = [(threshold, 4.0), (0.30, 5.0), (0.15, 7.0)]
+    lifted = _lift_points(sample["template_depth"], sample["K"])
     T_model_template_cam = np.linalg.inv(sample["template_pose"])
-    pts_model = (T_model_template_cam[:3, :3] @ pts_template_cam.T).T + T_model_template_cam[:3, 3]
-    pts_2d = np.stack([xs + flow[ys, xs, 0], ys + flow[ys, xs, 1]], axis=-1).astype(np.float32)
-    keep = (
-        (pts_2d[:, 0] >= 0) & (pts_2d[:, 0] < sample["template_rgb"].shape[1]) &
-        (pts_2d[:, 1] >= 0) & (pts_2d[:, 1] < sample["template_rgb"].shape[0])
-    )
-    pts_model = pts_model[keep].astype(np.float32)
-    pts_2d = pts_2d[keep]
-    if len(pts_2d) > 2500:
-        rng = np.random.default_rng(0)
-        sel = rng.choice(len(pts_2d), size=2500, replace=False)
-        pts_model, pts_2d = pts_model[sel], pts_2d[sel]
-    ok, rvec, tvec, inliers = cv2.solvePnPRansac(
-        pts_model, pts_2d, sample["K"], None, iterationsCount=400, reprojectionError=4.0,
-        confidence=0.995, flags=cv2.SOLVEPNP_EPNP,
-    )
-    if not ok or inliers is None or len(inliers) < 6:
-        return sample["template_pose"].copy(), 0.0, 0
-    cv2.solvePnPRefineLM(pts_model[inliers[:, 0]], pts_2d[inliers[:, 0]], sample["K"], None, rvec, tvec)
-    R, _ = cv2.Rodrigues(rvec)
-    T = np.eye(4, dtype=np.float32)
-    T[:3, :3] = R.astype(np.float32)
-    T[:3, 3] = tvec[:, 0].astype(np.float32)
-    return T, float(len(inliers) / max(len(pts_2d), 1)), int(len(inliers))
+    for vis_threshold, reproj_error in retry_schedule:
+        mask = (sample["template_mask"] > 0.5) & (sample["template_depth"] > 0) & (vis > vis_threshold)
+        ys, xs = np.where(mask)
+        if len(xs) < 8:
+            continue
+        pts_template_cam = lifted[ys, xs]
+        pts_model = (T_model_template_cam[:3, :3] @ pts_template_cam.T).T + T_model_template_cam[:3, 3]
+        pts_2d = np.stack([xs + flow[ys, xs, 0], ys + flow[ys, xs, 1]], axis=-1).astype(np.float32)
+        keep = (
+            (pts_2d[:, 0] >= 0) & (pts_2d[:, 0] < sample["template_rgb"].shape[1]) &
+            (pts_2d[:, 1] >= 0) & (pts_2d[:, 1] < sample["template_rgb"].shape[0])
+        )
+        pts_model = pts_model[keep].astype(np.float32)
+        pts_2d = pts_2d[keep]
+        if len(pts_2d) > 2500:
+            rng = np.random.default_rng(0)
+            sel = rng.choice(len(pts_2d), size=2500, replace=False)
+            pts_model, pts_2d = pts_model[sel], pts_2d[sel]
+        if len(pts_2d) < 8:
+            continue
+        ok, rvec, tvec, inliers = cv2.solvePnPRansac(
+            pts_model, pts_2d, sample["K"], None, iterationsCount=600, reprojectionError=reproj_error,
+            confidence=0.995, flags=cv2.SOLVEPNP_EPNP,
+        )
+        if not ok or inliers is None or len(inliers) < 6:
+            continue
+        cv2.solvePnPRefineLM(pts_model[inliers[:, 0]], pts_2d[inliers[:, 0]], sample["K"], None, rvec, tvec)
+        R, _ = cv2.Rodrigues(rvec)
+        T = np.eye(4, dtype=np.float32)
+        T[:3, :3] = R.astype(np.float32)
+        T[:3, 3] = tvec[:, 0].astype(np.float32)
+        return T, float(len(inliers) / max(len(pts_2d), 1)), int(len(inliers))
+    return sample["template_pose"].copy(), 0.0, 0
 
 
 def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.012) -> Tuple[np.ndarray, np.ndarray]:

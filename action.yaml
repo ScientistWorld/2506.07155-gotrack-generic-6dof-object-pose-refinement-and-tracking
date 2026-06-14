@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: method_runs
-notes: "Verify the tightened compact GoTrack path: regenerate synthetic data, train the dense learned correspondence/visibility model, run PnP-RANSAC evaluation with per-sample constraints, and compare scores."
+milestone: core_claim
+notes: "Polish the validated compact GoTrack reproduction: rerun learned correspondence training and evaluation after adding PnP retry thresholds to reduce the two zero-inlier cases."

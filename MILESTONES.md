@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -14,5 +14,11 @@
 - Replaced the pixel-only learned matcher with a compact dense encoder plus learned visibility head, and tightened evaluation constraints to report per-sample fractions for learned flow and PnP-RANSAC use.
 - Submitting a fresh learned-flow run before restoring `core_claim`.
 
+### [2026-06-14 05:07] - core_claim
+- Job `76507072-626` completed successfully and regenerated `scoring/scores.json` with learned-flow predictions on all 160 synthetic test samples.
+- The coarse-pose baseline scored `0.625%` pose success, while the compact GoTrack learned correspondence-to-PnP method scored `83.125%`.
+- All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
+- Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
+
 ## Stop Justification
-- Not stopped. A learned-flow verification job is being submitted.
+- Not stopped. A polishing job is being submitted after reaching `core_claim`.
