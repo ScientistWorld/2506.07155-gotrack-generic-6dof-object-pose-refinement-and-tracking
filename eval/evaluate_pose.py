@@ -29,12 +29,20 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
     data = json.loads(path.read_text())
     ds = np.load(test_data)
     samples = data["samples"]
+    if not samples:
+        raise ValueError(f"{path} does not contain any samples")
+    seen: set[int] = set()
     rot = []
     trans = []
     learned_flow = []
     inliers = []
     for s in samples:
         idx = int(s["sample_id"])
+        if idx in seen:
+            raise ValueError(f"{path} contains duplicate sample_id {idx}")
+        if idx < 0 or idx >= ds["target_pose"].shape[0]:
+            raise ValueError(f"{path} contains out-of-range sample_id {idx}")
+        seen.add(idx)
         pred = np.asarray(s["pred_pose"], dtype=np.float32)
         gt = ds["target_pose"][idx]
         r, t = pose_errors(pred, gt)
@@ -49,15 +57,15 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
         "pose_success_10deg_10cm": 100.0 * sum(success) / len(success),
         "rotation_auc_30deg": auc(rot, 30.0),
         "translation_auc_30cm": auc(trans, 0.30),
-        "uses_pnp_ransac": 1.0 if any(v > 0 for v in inliers) else 0.0,
-        "uses_learned_flow": 1.0 if any(learned_flow) else 0.0,
-        "mean_pnp_inliers": mean(inliers),
+        "uses_pnp_ransac": sum(v > 0 for v in inliers) / len(inliers),
+        "uses_learned_flow": sum(learned_flow) / len(learned_flow),
     }
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--gotrack", type=Path, default=Path("method/outputs/gotrack_compact_predictions.json"))
+    p.add_argument("--method-name", default="gotrack_compact")
     p.add_argument("--baseline", type=Path, default=Path("baseline/outputs/no_refinement_predictions.json"))
     p.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     p.add_argument("--scores", type=Path, default=Path("scoring/scores.json"))
@@ -66,7 +74,7 @@ def main() -> None:
     if args.baseline.exists():
         results["coarse_pose"] = summarize(args.baseline, args.test_data)
     if args.gotrack.exists():
-        results["gotrack_compact"] = summarize(args.gotrack, args.test_data)
+        results[args.method_name] = summarize(args.gotrack, args.test_data)
     args.scores.parent.mkdir(parents=True, exist_ok=True)
     args.scores.write_text(json.dumps({"experiments": {"synthetic_pose_refinement": {"results": results}}}, indent=2))
     print(json.dumps(results, indent=2))

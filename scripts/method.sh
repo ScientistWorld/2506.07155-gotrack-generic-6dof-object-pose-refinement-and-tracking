@@ -36,7 +36,8 @@ elif [ "${FLOW_MODE:-learned_correlation}" = "learned_correlation" ]; then
     --image-size "${IMAGE_SIZE:-64}" \
     --points-per-axis "${POINTS_PER_AXIS:-42}" \
     --model-kind learned_correlation \
-    --feature-dim "${FEATURE_DIM:-12}" \
+    --feature-dim "${FEATURE_DIM:-16}" \
+    --corr-width "${CORR_WIDTH:-32}" \
     --max-train-points "${MAX_TRAIN_POINTS:-768}"
 else
   python - <<'PY'

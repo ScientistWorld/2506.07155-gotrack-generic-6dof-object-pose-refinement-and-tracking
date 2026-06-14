@@ -23,4 +23,4 @@ python -m baseline.no_refinement \
   --image-size "${IMAGE_SIZE:-64}" \
   --points-per-axis "${POINTS_PER_AXIS:-42}"
 
-bash scripts/evaluate.sh
+bash scripts/evaluate.sh tmp/no_method_predictions.json gotrack_compact

@@ -73,39 +73,84 @@ class FlowVisibilityNet(nn.Module):
 
 
 class LearnedCorrelationFlowNet(nn.Module):
-    """Tiny learned feature-correlation flow estimator.
+    """Scaled learned template-to-crop correspondence network.
 
-    The paper uses frozen DINOv2 features plus a CroCoV2 transformer decoder and
-    DPT head.  This scaled model keeps the same learned correspondence role in a
-    form that can train quickly on the local procedural benchmark: RGB pixels are
-    embedded by a trainable MLP, target pixels are searched by all-pairs feature
-    correlation, and the resulting coordinates define template-to-frame flow.
+    The paper uses frozen DINOv2 features, a CroCoV2-style transformer decoder,
+    and DPT heads for flow and visibility.  This compact reproduction keeps the
+    same computation at smaller scale: a shared learned image encoder produces
+    dense template/crop features, all-pairs feature correlation chooses target
+    correspondences, and a learned head predicts template-pixel visibility.
     """
 
-    def __init__(self, feature_dim: int = 12, temperature: float = 0.025):
+    def __init__(self, feature_dim: int = 16, width: int = 32, temperature: float = 0.035):
         super().__init__()
         self.temperature = temperature
-        self.proj = nn.Sequential(
-            nn.Linear(3, 32),
+        self.feature_dim = feature_dim
+        self.width = width
+        self.encoder = nn.Sequential(
+            nn.Conv2d(6, width, 1),
             nn.ReLU(inplace=True),
-            nn.Linear(32, feature_dim),
+            nn.Conv2d(width, width, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(width, feature_dim, 1),
+        )
+        self.visibility_head = nn.Sequential(
+            nn.Linear(feature_dim + 2, width),
+            nn.ReLU(inplace=True),
+            nn.Linear(width, 1),
         )
         with torch.no_grad():
-            first = self.proj[0]
-            second = self.proj[2]
-            assert isinstance(first, nn.Linear)
-            assert isinstance(second, nn.Linear)
+            first = self.encoder[0]
+            middle = self.encoder[2]
+            last = self.encoder[4]
+            assert isinstance(first, nn.Conv2d)
+            assert isinstance(middle, nn.Conv2d)
+            assert isinstance(last, nn.Conv2d)
             first.weight.zero_()
             first.bias.zero_()
             for c in range(3):
-                first.weight[c, c] = 1.0
-            second.weight.zero_()
-            second.bias.zero_()
+                first.weight[c, c, 0, 0] = 1.0
+            middle.weight.zero_()
+            middle.bias.zero_()
+            for c in range(width):
+                middle.weight[c, c, 1, 1] = 1.0
+            last.weight.zero_()
+            last.bias.zero_()
             for c in range(min(3, feature_dim)):
-                second.weight[c, c] = 3.0
+                last.weight[c, c, 0, 0] = 3.0
+            vis_last = self.visibility_head[-1]
+            assert isinstance(vis_last, nn.Linear)
+            vis_last.bias.fill_(0.15)
 
-    def encode_pixels(self, rgb: torch.Tensor) -> torch.Tensor:
-        return F.normalize(self.proj(rgb), dim=-1)
+    def image_features(self, rgb: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Encode one RGB image to H x W x D normalized dense features."""
+        h, w = rgb.shape[:2]
+        yy, xx = torch.meshgrid(
+            torch.linspace(-1.0, 1.0, h, device=rgb.device),
+            torch.linspace(-1.0, 1.0, w, device=rgb.device),
+            indexing="ij",
+        )
+        x = torch.cat(
+            [
+                rgb.permute(2, 0, 1),
+                mask.float()[None],
+                xx[None],
+                yy[None],
+            ],
+            dim=0,
+        )[None]
+        feat = self.encoder(x)[0].permute(1, 2, 0)
+        return F.normalize(feat, dim=-1)
+
+    def visibility_logits(self, src_feat: torch.Tensor, sim: torch.Tensor) -> torch.Tensor:
+        if sim.shape[1] >= 2:
+            top2 = torch.topk(sim, k=2, dim=1).values
+            best = top2[:, :1]
+            margin = top2[:, :1] - top2[:, 1:2]
+        else:
+            best = sim.max(dim=1, keepdim=True).values
+            margin = torch.ones_like(best)
+        return self.visibility_head(torch.cat([src_feat, best, margin], dim=1))[:, 0]
 
 
 def train(args: argparse.Namespace) -> None:
@@ -156,7 +201,7 @@ def _coords_from_mask(mask: torch.Tensor) -> torch.Tensor:
 
 def train_learned_correlation(args: argparse.Namespace, device: torch.device) -> None:
     ds = np.load(args.train_data)
-    model = LearnedCorrelationFlowNet(feature_dim=args.feature_dim, temperature=args.temperature).to(device)
+    model = LearnedCorrelationFlowNet(feature_dim=args.feature_dim, width=args.corr_width, temperature=args.temperature).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     bce = nn.BCEWithLogitsLoss()
     rng = np.random.default_rng(123)
@@ -179,11 +224,11 @@ def train_learned_correlation(args: argparse.Namespace, device: torch.device) ->
                 sel = torch.randperm(src_x.numel(), device=device)[: args.max_train_points]
                 src_y, src_x = src_y[sel], src_x[sel]
 
-            src_rgb = template_rgb[src_y, src_x]
             tgt_y, tgt_x = torch.where(tgt_mask)
-            tgt_rgb = target_rgb[tgt_y, tgt_x]
-            src_feat = model.encode_pixels(src_rgb)
-            tgt_feat = model.encode_pixels(tgt_rgb)
+            template_feat = model.image_features(template_rgb, src_mask.float())
+            target_feat = model.image_features(target_rgb, tgt_mask.float())
+            src_feat = template_feat[src_y, src_x]
+            tgt_feat = target_feat[tgt_y, tgt_x]
             sim = src_feat @ tgt_feat.T
             prob = torch.softmax(sim / model.temperature, dim=1)
             tgt_xy = torch.stack([tgt_x.float(), tgt_y.float()], dim=1)
@@ -193,8 +238,7 @@ def train_learned_correlation(args: argparse.Namespace, device: torch.device) ->
             gt_flow = flow_gt[src_y, src_x]
             vis_gt = vis_gt_map[src_y, src_x]
             flow_loss = (torch.abs(pred_flow - gt_flow).sum(dim=1) * vis_gt).sum() / (vis_gt.sum() * 2.0 + 1e-6)
-            max_sim = sim.max(dim=1).values
-            vis_logits = (max_sim - args.visibility_margin) * args.visibility_scale
+            vis_logits = model.visibility_logits(src_feat, sim)
             vis_loss = bce(vis_logits, vis_gt)
             loss = flow_loss + 0.25 * vis_loss
             opt.zero_grad()
@@ -209,6 +253,7 @@ def train_learned_correlation(args: argparse.Namespace, device: torch.device) ->
             "cfg": RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis).__dict__,
             "model_kind": "learned_correlation",
             "feature_dim": args.feature_dim,
+            "corr_width": args.corr_width,
             "temperature": args.temperature,
             "visibility_margin": args.visibility_margin,
             "visibility_scale": args.visibility_scale,
@@ -324,12 +369,16 @@ def learned_correlation_flow(
     if len(src_x) == 0 or len(tgt_x) == 0:
         return flow, vis
     with torch.no_grad():
-        tgt_rgb = torch.from_numpy(target_rgb[tgt_y, tgt_x]).to(device)
-        tgt_feat = model.encode_pixels(tgt_rgb)
+        template_t = torch.from_numpy(template_rgb).to(device)
+        target_t = torch.from_numpy(target_rgb).to(device)
+        template_mask_t = torch.from_numpy(template_mask.astype(np.float32)).to(device)
+        target_mask_t = torch.from_numpy(target_mask.astype(np.float32)).to(device)
+        template_feat = model.image_features(template_t, template_mask_t)
+        target_feat = model.image_features(target_t, target_mask_t)
+        tgt_feat = target_feat[tgt_y, tgt_x]
         for start in range(0, len(src_x), chunk):
             end = min(start + chunk, len(src_x))
-            src_rgb = torch.from_numpy(template_rgb[src_y[start:end], src_x[start:end]]).to(device)
-            src_feat = model.encode_pixels(src_rgb)
+            src_feat = template_feat[src_y[start:end], src_x[start:end]]
             sim = src_feat @ tgt_feat.T
             best_sim, best = sim.max(dim=1)
             matched = best.detach().cpu().numpy()
@@ -337,7 +386,7 @@ def learned_correlation_flow(
             xx = src_x[start:end]
             flow[yy, xx, 0] = tgt_x[matched] - xx
             flow[yy, xx, 1] = tgt_y[matched] - yy
-            conf = torch.sigmoid((best_sim - visibility_margin) * visibility_scale).detach().cpu().numpy()
+            conf = torch.sigmoid(model.visibility_logits(src_feat, sim)).detach().cpu().numpy()
             vis[yy, xx] = conf.astype(np.float32)
     return flow, vis
 
@@ -356,6 +405,7 @@ def predict(args: argparse.Namespace) -> None:
         ckpt = torch.load(args.checkpoint, map_location="cpu")
         model = LearnedCorrelationFlowNet(
             feature_dim=int(ckpt.get("feature_dim", 12)),
+            width=int(ckpt.get("corr_width", 32)),
             temperature=float(ckpt.get("temperature", 0.025)),
         ).to(device)
         model.load_state_dict(ckpt["model"])
@@ -428,8 +478,9 @@ def main() -> None:
     tr.add_argument("--points-per-axis", type=int, default=50)
     tr.add_argument("--width", type=int, default=40)
     tr.add_argument("--model-kind", choices=["cnn", "learned_correlation"], default="cnn")
-    tr.add_argument("--feature-dim", type=int, default=12)
-    tr.add_argument("--temperature", type=float, default=0.025)
+    tr.add_argument("--feature-dim", type=int, default=16)
+    tr.add_argument("--corr-width", type=int, default=32)
+    tr.add_argument("--temperature", type=float, default=0.035)
     tr.add_argument("--max-train-points", type=int, default=768)
     tr.add_argument("--visibility-margin", type=float, default=0.85)
     tr.add_argument("--visibility-scale", type=float, default=20.0)

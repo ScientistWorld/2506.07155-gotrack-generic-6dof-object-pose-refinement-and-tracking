@@ -7,7 +7,7 @@
 - Implemented a compact GoTrack-style reproduction on a procedural RGB-D pose-refinement benchmark.
 - Added an independent evaluator that reads method and baseline prediction artifacts, recomputes pose errors from the held-out test dataset, and writes `scoring/scores.json`.
 - Continuation audit found the method and evaluator separation sound, but tightened the default method path to avoid training an unused CNN before running the all-pairs flow estimator.
-- Current iteration found that the deterministic all-pairs color matcher was too weak as a milestone basis. The default submitted path now trains a learned feature-correlation flow/visibility predictor before applying the unchanged depth-lifting and PnP-RANSAC pose stage.
+- Current iteration found that the deterministic all-pairs color matcher was too weak as a milestone basis. The default submitted path now trains a compact dense encoder and learned visibility head before applying the unchanged depth-lifting and PnP-RANSAC pose stage.
 
 ## Results Achieved
 
@@ -23,12 +23,12 @@ Continuation audit change: the default `scripts/method.sh` path now skips CNN tr
 
 CPU test job `d11e5c40-a35` completed with exit code 0 after the audit cleanup. It regenerated the synthetic benchmark, ran the coarse-pose baseline, ran the compact GoTrack all-pairs flow-to-PnP method, wrote `scoring/scores.json`, and passed `python validate.py --compare` in the container. The reproduced scores remained stable: baseline `0.625%` pose success versus GoTrack compact `100.0%`, with `uses_pnp_ransac = 1.0`.
 
-The current submitted run is expected to replace those stale deterministic scores with a learned-flow run. Until that job finishes and demonstrates improvement over the coarse-pose baseline with `uses_learned_flow = 1.0`, the milestone remains `method_runs`.
+Continuation audit found that the checked-in `scoring/scores.json` is still a stale deterministic-correlation artifact and must not be used to restore `core_claim`. The method has been tightened to use a learned dense correspondence encoder plus learned visibility head, and evaluation now reports `uses_pnp_ransac` and `uses_learned_flow` as fractions across all evaluated samples. A fresh scheduler run is pending to replace the stale scores; until it demonstrates improvement over the coarse-pose baseline with `uses_learned_flow = 1.0`, the milestone remains `method_runs`.
 
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
-- The compact default learned model is a small RGB feature-correlation flow predictor rather than the full frozen DINOv2/CroCoV2/DPT network. It preserves the central algorithmic path: learn template-to-frame flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
+- The compact default learned model is a small dense encoder with feature correlation and a learned visibility head rather than the full frozen DINOv2/CroCoV2/DPT network. It preserves the central algorithmic path: learn template-to-frame flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
 - The deterministic all-pairs matcher remains available only as a diagnostic fallback and is not the basis for the current milestone claim.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
 

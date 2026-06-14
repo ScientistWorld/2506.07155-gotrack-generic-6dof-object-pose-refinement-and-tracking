@@ -15,8 +15,8 @@
 # This file is read by the system for automated comparison.
 #
 # Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
+#   bash scripts/evaluate.sh
+#   bash scripts/evaluate.sh path/to/predictions.json method_name
 #
 # Called from run.sh after training, or independently.
 
@@ -26,8 +26,12 @@ cd /home/user
 
 mkdir -p scoring
 
+PREDICTIONS="${1:-method/outputs/gotrack_compact_predictions.json}"
+METHOD_NAME="${2:-gotrack_compact}"
+
 python -m eval.evaluate_pose \
   --baseline baseline/outputs/no_refinement_predictions.json \
-  --gotrack method/outputs/gotrack_compact_predictions.json \
+  --gotrack "$PREDICTIONS" \
+  --method-name "$METHOD_NAME" \
   --test-data data/synthetic/test.npz \
   --scores scoring/scores.json

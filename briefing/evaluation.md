@@ -10,6 +10,5 @@ Metrics:
 - `mean_rotation_error_deg` and `mean_translation_error`: lower is better.
 - `uses_pnp_ransac`: constraint metric indicating that predictions came through the correspondence-to-PnP path rather than direct pose regression.
 - `uses_learned_flow`: constraint metric indicating that the correspondence field was produced by a trained flow/visibility predictor rather than the deterministic diagnostic matcher.
-- `mean_pnp_inliers`: average number of inlier correspondences reported by PnP-RANSAC.
 
 The baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
