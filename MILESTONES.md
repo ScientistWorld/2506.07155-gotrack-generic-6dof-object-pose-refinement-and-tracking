@@ -25,5 +25,10 @@
 - Added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses before accepting a refined pose.
 - Submitting a new GPU test run; `core_claim` should only be restored if the regenerated scores show a clear learned-flow improvement without invalid PnP outliers.
 
+### [2026-06-19 23:46] - method_runs
+- Continued the audit from the reset milestone and confirmed the method code implements the compact learned correspondence-to-PnP algorithm rather than a direct pose surrogate.
+- Confirmed `eval/` is method-independent and validation passes structurally, but `scoring/scores.json` is still the stale pre-guard artifact with an invalid translation outlier.
+- Resubmitting the patched GPU validation run to regenerate all outputs from scratch before restoring `core_claim`.
+
 ## Stop Justification
 - Work is ongoing; current submitted run is intended to restore `core_claim`.

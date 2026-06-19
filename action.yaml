@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Validate the patched compact GoTrack reproduction: rerun learned correspondence training and evaluation after adding deterministic seeds and PnP plausibility rejection for degenerate hypotheses."
+notes: "Continuation audit complete. Regenerate baseline, learned compact GoTrack predictions, scores, and validation after the PnP plausibility guard; restore core_claim only if the stale translation outlier is gone."

@@ -31,6 +31,8 @@ Two difficult samples had zero PnP inliers and fell back to the initial pose. Th
 
 Follow-up audit on 2026-06-19 found that the post-polish checked-in `scores.json` was not clean: one accepted PnP hypothesis had an enormous translation error, and the PnP success fraction was `0.9875` rather than the target `1.0`. I added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses. The current milestone is temporarily set back to `method_runs` until a fresh compute-node run regenerates scores for this fix.
 
+Continuation audit at 2026-06-19 23:46 confirmed the implementation still follows the GoTrack computation path in compact form: learned dense correspondence and visibility prediction, template-depth lifting to 2D-3D correspondences, and PnP-RANSAC pose refinement. The evaluator remains independent of `method/` and recomputes pose errors from held-out labels. The checked-in scores remain stale from the pre-guard run, so the next action is a fresh GPU validation job.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
