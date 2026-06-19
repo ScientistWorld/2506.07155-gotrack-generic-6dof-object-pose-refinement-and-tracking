@@ -29,17 +29,20 @@ GPU test job `76507072-626` completed with exit code 0 in about 2 minutes. It re
 
 Two difficult samples had zero PnP inliers and fell back to the initial pose. The current code adds a PnP retry schedule with lower visibility thresholds and wider reprojection tolerances while still using the same learned correspondence-to-PnP procedure. A short polishing job is being submitted to regenerate scores with that improvement.
 
+Follow-up audit on 2026-06-19 found that the post-polish checked-in `scores.json` was not clean: one accepted PnP hypothesis had an enormous translation error, and the PnP success fraction was `0.9875` rather than the target `1.0`. I added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses. The current milestone is temporarily set back to `method_runs` until a fresh compute-node run regenerates scores for this fix.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
 - The compact default learned model is a small dense encoder with feature correlation and a learned visibility head rather than the full frozen DINOv2/CroCoV2/DPT network. It preserves the central algorithmic path: learn template-to-frame flow and visibility, lift depth to 2D-3D correspondences, and solve pose by PnP-RANSAC.
 - The deterministic all-pairs matcher remains available only as a diagnostic fallback and is not the basis for the current milestone claim.
 - The first benchmark focuses on pose refinement, not the frame-to-frame tracking extension.
+- The compact PnP stage now rejects geometrically implausible RANSAC hypotheses and falls back to the coarse pose if no plausible hypothesis is found. This is a refinement-specific guard against degenerate correspondences, not a substitute for the learned flow-to-PnP algorithm.
 
 ## What Remains
 
 - Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
-- Current milestone is `core_claim`. Higher milestones would require an additional validated setting, real BOP subset evaluation, the full DINOv2/CroCoV2 network, or the frame-to-frame tracking extension.
+- Current milestone is `method_runs` pending a fresh validation job. Restoring `core_claim` requires regenerated scores that show a clear learned-flow improvement over the coarse baseline without pathological PnP outliers.
 
 ## Issues
 

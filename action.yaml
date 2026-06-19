@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: core_claim
-notes: "Polish the validated compact GoTrack reproduction: rerun learned correspondence training and evaluation after adding PnP retry thresholds to reduce the two zero-inlier cases."
+milestone: method_runs
+notes: "Validate the patched compact GoTrack reproduction: rerun learned correspondence training and evaluation after adding deterministic seeds and PnP plausibility rejection for degenerate hypotheses."

@@ -154,6 +154,10 @@ class LearnedCorrelationFlowNet(nn.Module):
 
 
 def train(args: argparse.Namespace) -> None:
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
     cfg = RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis)
     if not args.train_data.exists():
         save_npz_dataset(args.train_data, args.train_samples, cfg, seed=11)
@@ -278,6 +282,22 @@ def _lift_points(depth: np.ndarray, K: np.ndarray) -> np.ndarray:
     return np.stack([X, Y, z], axis=-1)
 
 
+def _rotation_delta_deg(a: np.ndarray, b: np.ndarray) -> float:
+    dR = a[:3, :3] @ b[:3, :3].T
+    return float(np.degrees(np.arccos(np.clip((np.trace(dR) - 1.0) / 2.0, -1.0, 1.0))))
+
+
+def _pose_is_plausible(candidate: np.ndarray, initial: np.ndarray) -> bool:
+    if not np.isfinite(candidate).all():
+        return False
+    if candidate[2, 3] <= 0.25 or candidate[2, 3] > 6.0:
+        return False
+    # This benchmark evaluates refinement from a nearby coarse pose. A PnP
+    # hypothesis that flips far away from the coarse pose is a RANSAC failure,
+    # even if repeated wrong correspondences give it a high inlier count.
+    return _rotation_delta_deg(candidate, initial) <= 70.0
+
+
 def pnp_from_flow(flow: np.ndarray, vis: np.ndarray, sample: Dict[str, np.ndarray], threshold: float = 0.45) -> Tuple[np.ndarray, float, int]:
     retry_schedule = [(threshold, 4.0), (0.30, 5.0), (0.15, 7.0)]
     lifted = _lift_points(sample["template_depth"], sample["K"])
@@ -313,6 +333,8 @@ def pnp_from_flow(flow: np.ndarray, vis: np.ndarray, sample: Dict[str, np.ndarra
         T = np.eye(4, dtype=np.float32)
         T[:3, :3] = R.astype(np.float32)
         T[:3, 3] = tvec[:, 0].astype(np.float32)
+        if not _pose_is_plausible(T, sample["template_pose"]):
+            continue
         return T, float(len(inliers) / max(len(pts_2d), 1)), int(len(inliers))
     return sample["template_pose"].copy(), 0.0, 0
 
@@ -490,6 +512,7 @@ def main() -> None:
     tr.add_argument("--max-train-points", type=int, default=768)
     tr.add_argument("--visibility-margin", type=float, default=0.85)
     tr.add_argument("--visibility-scale", type=float, default=20.0)
+    tr.add_argument("--seed", type=int, default=123)
     tr.add_argument("--cpu", action="store_true")
     pr = sub.add_parser("predict")
     pr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))

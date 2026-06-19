@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -20,5 +20,10 @@
 - All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
 - Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
 
+### [2026-06-19 23:43] - method_runs
+- Re-audited the checked-in scores and found the latest run had a pathological PnP hypothesis with an enormous translation error, so the current artifact is not a clean `core_claim`.
+- Added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses before accepting a refined pose.
+- Submitting a new GPU test run; `core_claim` should only be restored if the regenerated scores show a clear learned-flow improvement without invalid PnP outliers.
+
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Work is ongoing; current submitted run is intended to restore `core_claim`.
