@@ -1,5 +1,4 @@
-# Submit the post-hoc train/test evaluation job.
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Run scripts/evaluate_train.sh and scripts/evaluate_test.sh over saved final predictions; populate scores_train/test for split sanity review."
+notes: "Stratified synthetic pose train/test split; 15 train metrics and 15 test metrics per method; gotrack_compact success 92.5 train vs 88.75 test, hard success 87.5 vs 77.5; paper BOP context weight set to 0 because split does not execute it."
