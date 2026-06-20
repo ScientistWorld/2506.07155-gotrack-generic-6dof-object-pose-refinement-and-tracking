@@ -1,5 +1,5 @@
-action: done
-gpus: 0
-test: false
+action: submit
+gpus: 1
+test: true
 milestone: core_claim
-notes: "Final verification passed: method-agnostic docs and scoring were tightened, validate.py --compare passes, and the compact gym remains at core_claim."
+notes: "Regenerate default compact GoTrack results and run a harder pose-perturbation expansion setting toward core_claim_plus."
