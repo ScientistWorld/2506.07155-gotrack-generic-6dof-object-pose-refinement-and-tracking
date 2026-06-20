@@ -16,7 +16,7 @@
 
 set -e
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 rm -f data/synthetic/train.npz data/synthetic/test.npz
 rm -f baseline/outputs/no_refinement_predictions.json method/outputs/gotrack_compact_predictions.json scoring/scores.json

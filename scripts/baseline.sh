@@ -15,7 +15,7 @@
 
 set -e
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 python -m baseline.no_refinement \
   --test-data data/synthetic/test.npz \

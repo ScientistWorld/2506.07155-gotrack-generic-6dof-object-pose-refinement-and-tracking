@@ -8,7 +8,7 @@
 
 set -e
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 if [ "${FLOW_MODE:-learned_correlation}" = "network" ]; then
   python -m method.gotrack_compact train \

@@ -18,10 +18,9 @@
 
 set -e
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 # The runnable compact benchmark is procedural and does not need external
-# datasets or model downloads. The official GoTrack checkpoint is included in
-# the cloned reference repository when available, but the compact reproduction
-# trains its own scaled model from generated RGB-D pairs.
+# datasets or model downloads. The compact reproduction trains its own scaled
+# model from generated RGB-D pairs.
 mkdir -p data/downloads data/synthetic checkpoints method/outputs baseline/outputs scoring

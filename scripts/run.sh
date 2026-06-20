@@ -3,7 +3,7 @@
 
 set -e
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 bash scripts/evaluate.sh
 bash scripts/evaluate_train.sh
