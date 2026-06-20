@@ -1,5 +1,5 @@
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Regenerate scores.json and split scores after fixing pose_success_10deg_10cm units from percent to fraction."
+notes: "Core claim supported with fraction-valued pose_success metrics: scores.json coarse_pose 0.00625 vs gotrack_compact 0.90625; split scores train/test gotrack 0.925 vs 0.8875."

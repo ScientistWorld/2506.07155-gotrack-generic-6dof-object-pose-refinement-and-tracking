@@ -5,7 +5,7 @@
         "coarse_pose": {
           "mean_rotation_error_deg": 20.632494824956023,
           "mean_translation_error": 0.7490314380731433,
-          "pose_success_10deg_10cm": 0.625,
+          "pose_success_10deg_10cm": 0.00625,
           "rotation_auc_30deg": 34.66250000000001,
           "translation_auc_30cm": 4.975,
           "uses_pnp_ransac": 0.0,
@@ -14,7 +14,7 @@
         "gotrack_compact": {
           "mean_rotation_error_deg": 3.144403415891738,
           "mean_translation_error": 0.09249528308719164,
-          "pose_success_10deg_10cm": 90.625,
+          "pose_success_10deg_10cm": 0.90625,
           "rotation_auc_30deg": 91.30625,
           "translation_auc_30cm": 86.19999999999993,
           "uses_pnp_ransac": 0.975,
