@@ -265,6 +265,48 @@ The baseline artifact is produced by `baseline/no_refinement.py`, which leaves t
 
 </details>
 
+### Iteration 5: gpt-5.5 (designer_stage_2)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 4m | **GPU**: 0.0h
+- **Jobs**: 6 total (6 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-14 04:49] - method_runs
+- Audited the prior compact reproduction and found that the default successful path used deterministic color correlation rather than a learned GoTrack-style correspondence predictor.
+- Added a learned feature-correlation flow/visibility predictor and updated the next submitted job to verify that path before claiming `core_claim`.
+- Strengthened evaluation so pose errors are recomputed from held-out test labels instead of trusting method-reported error fields.
+
+### [2026-06-14 05:00] - method_runs
+- Continued the audit and confirmed the checked-in scores are stale deterministic-correlation artifacts, not valid learned-flow evidence.
+- Replaced the pixel-only learned matcher with a compact dense encoder plus learned visibility head, and tightened evaluation constraints to report per-sample fractions for learned flow and PnP-RANSAC use.
+- Submitting a fresh learned-flow run before restoring `core_claim`.
+
+### [2026-06-14 05:07] - core_claim
+- Job `76507072-626` completed successfully and regenerated `scoring/scores.json` with learned-flow predictions on all 160 synthetic test samples.
+- The coarse-pose baseline scored `0.625%` pose success, while the compact GoTrack learned correspondence-to-PnP method scored `83.125%`.
+- All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
+- Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
+
+### [2026-06-19 23:43] - method_runs
+- Re-audited the checked-in scores and found the latest run had a pathological PnP hypothesis with an enormous translation error, so the current artifact is not a clean `core_claim`.
+- Added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses before accepting a refined pose.
+- Submitting a new GPU test run; `core_claim` should only be restored if the regenerated scores show a clear learned-flow improvement without invalid PnP outliers.
+
+### [2026-06-19 23:46] - method_runs
+- Continued the audit from the reset milestone and confirmed the method code implements the compact learned correspondence-to-PnP algorithm rather than a direct pose surrogate.
+- Confirmed `eval/` is method-independent and validation passes structurally, but `scoring/scores.json` is still the stale pre-guard artifact with an invalid translation outlier.
+- Resubmitting the patched GPU validation run to regenerate all outputs from scratch before restoring `core_claim`.
+
+### [2026-06-19 23:58] - core_claim
+- Job `1dc768d9-363` completed successfully and regenerated outputs after the PnP plausibility guard.
+- The coarse-pose baseline scored `0.625%` pose success at 10 degrees / 10 cm, while compact GoTrack scored `90.625%`.
+- The pathological translation outlier is gone: mean translation error is `0.0925`, all samples use learned flow, and PnP-RANSAC is accepted on `97.5%` of samples with guarded fallback for the remainder.
+- Updated `scripts/reproduce.sh` to run the validated compact configuration and final `validate.py --compare`.
+
+</details>
+
 
 ---
 
