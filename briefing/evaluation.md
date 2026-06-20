@@ -1,6 +1,6 @@
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes a JSON file containing one entry per sample with `sample_id` and a 4x4 `pred_pose` matrix. By default, `scripts/evaluate.sh` reads `method/outputs/gotrack_compact_predictions.json`, but any method can pass its own prediction file and method name:
+Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes a JSON file containing one entry per sample with `sample_id` and a 4x4 `pred_pose` matrix. The default command scores the bundled reference artifact, and any method can pass its own prediction file and method name:
 
 ```bash
 bash scripts/evaluate.sh path/to/predictions.json method_name
@@ -22,4 +22,4 @@ Metrics:
 
 The reference baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
 
-The default executable experiment is `synthetic_pose_refinement`. The expansion experiment `synthetic_pose_refinement_hard` uses the same metrics and artifact format but evaluates a harder generated test set with larger initial pose perturbations.
+The executable experiment in the current scored gym is `synthetic_pose_refinement`.

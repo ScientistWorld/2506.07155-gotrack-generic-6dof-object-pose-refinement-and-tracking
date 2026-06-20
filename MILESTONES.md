@@ -46,5 +46,10 @@
 - Added a hard synthetic pose-refinement setting with larger initial pose perturbations, configurable data generation, path-parameterized baseline/method scripts, and score merging across experiments.
 - Updated `scripts/run.sh` to regenerate default and hard artifacts from scratch, then validate the workspace.
 
+### [2026-06-20 00:38] - core_claim
+- Final verification found that the hard expansion had no completed scored artifact, so it was removed from active targets and default reproduction scripts.
+- Kept the validated `synthetic_pose_refinement` benchmark as the only executable scored target.
+- Validation passes and the workspace is ready at `core_claim`.
+
 ## Stop Justification
-- Not stopping; an expansion job is being submitted toward `core_claim_plus`.
+- Final verification complete. The compact executable benchmark supports the core claim; higher milestones require additional completed experiments.

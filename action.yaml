@@ -1,5 +1,5 @@
-action: submit
-gpus: 1
-test: true
+action: done
+gpus: 0
+test: false
 milestone: core_claim
-notes: "Regenerate default compact GoTrack results and run a harder pose-perturbation expansion setting toward core_claim_plus."
+notes: "Final verification passed; workspace is ready as a compact core_claim research gym."
