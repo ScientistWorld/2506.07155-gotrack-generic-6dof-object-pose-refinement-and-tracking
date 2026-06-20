@@ -10,14 +10,12 @@
           "pose_success_10deg_10cm": 0.0,
           "hard_pose_success_10deg_10cm": 0.0,
           "rotation_auc_30deg": 34.95,
-          "translation_auc_30cm": 6.424999999999996,
+          "translation_auc_30cm": 6.425,
           "mean_rotation_improvement_deg": 0.0,
           "mean_translation_improvement": 0.0,
           "degradation_rate": 0.0,
           "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.0,
-          "uses_pnp_ransac": 0.0,
-          "uses_learned_flow": 0.0
+          "implausible_pose_jump_rate": 0.0
         },
         "gotrack_compact": {
           "mean_rotation_error_deg": 2.8173129809648527,
@@ -26,15 +24,13 @@
           "median_translation_error": 0.014962773770093918,
           "pose_success_10deg_10cm": 0.925,
           "hard_pose_success_10deg_10cm": 0.875,
-          "rotation_auc_30deg": 91.66249999999997,
-          "translation_auc_30cm": 87.62500000000014,
+          "rotation_auc_30deg": 91.6625,
+          "translation_auc_30cm": 87.625,
           "mean_rotation_improvement_deg": 17.6841569631887,
           "mean_translation_improvement": 0.6465387752308743,
           "degradation_rate": 0.0,
           "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.2375,
-          "uses_pnp_ransac": 0.975,
-          "uses_learned_flow": 1.0
+          "implausible_pose_jump_rate": 0.2375
         }
       }
     }

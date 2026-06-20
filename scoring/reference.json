@@ -5,9 +5,21 @@
       "weight": 0.001,
       "primary_metric": "avg_ar",
       "metrics": {
-        "avg_ar": {"higher_is_better": true, "coefficient": 1.0, "description": "Average recall over the BOP pose-error thresholds reported by the paper."},
-        "avg_armspd": {"higher_is_better": true, "coefficient": 0.5, "description": "Average recall under the MSPD pose-error metric reported by the paper."},
-        "neural_network_count": {"higher_is_better": false, "coefficient": -0.2, "description": "Counts learned network stages to represent the paper's efficiency constraint without using wall-clock timing."}
+        "avg_ar": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Average recall over the BOP pose-error thresholds reported by the paper."
+        },
+        "avg_armspd": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Average recall under the MSPD pose-error metric reported by the paper."
+        },
+        "neural_network_count": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Counts learned network stages to represent the paper's efficiency constraint without using wall-clock timing."
+        }
       },
       "results": {
         "foundpose": {
@@ -31,48 +43,111 @@
       }
     },
     "synthetic_pose_refinement": {
-      "description": "Scaled executable GoTrack pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same flow-to-PnP claim.",
+      "description": "Scaled executable 6DoF pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same pose-refinement goal.",
       "weight": 0.999,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
-        "pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 1.0, "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."},
-        "hard_pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 0.5, "description": "Same success criterion restricted to the harder half of the slice by initial rotation error."},
-        "rotation_auc_30deg": {"higher_is_better": true, "coefficient": 0.35, "description": "Area under rotation-error recall up to 30 degrees."},
-        "translation_auc_30cm": {"higher_is_better": true, "coefficient": 0.35, "description": "Area under translation-error recall up to 30 cm."},
-        "mean_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.25, "description": "Mean angular error of the final pose in degrees."},
-        "mean_translation_error": {"higher_is_better": false, "coefficient": -0.25, "description": "Mean Euclidean translation error of the final pose."},
-        "median_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.15, "description": "Median angular error, reducing the chance that a few easy cases hide broad failures."},
-        "median_translation_error": {"higher_is_better": false, "coefficient": -0.15, "description": "Median translation error, reducing the chance that a few easy cases hide broad failures."},
-        "mean_rotation_improvement_deg": {"higher_is_better": true, "coefficient": 0.3, "description": "Average reduction in rotation error relative to the coarse input pose."},
-        "mean_translation_improvement": {"higher_is_better": true, "coefficient": 0.3, "description": "Average reduction in translation error relative to the coarse input pose."},
-        "degradation_rate": {"higher_is_better": false, "coefficient": -0.4, "description": "Fraction of samples where refinement makes rotation or translation meaningfully worse than the coarse input."},
-        "invalid_pose_rate": {"higher_is_better": false, "coefficient": -0.5, "description": "Fraction of outputs that are not finite, camera-facing rigid 4x4 poses."},
-        "implausible_pose_jump_rate": {"higher_is_better": false, "coefficient": -0.3, "description": "Fraction of outputs that jump far from the coarse pose, catching brittle shortcuts that ignore the refinement setting."},
-        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.0, "description": "Diagnostic self-reported fraction of samples with positive PnP-RANSAC inlier counts; not scored because it is easy to spoof."},
-        "uses_learned_flow": {"higher_is_better": true, "coefficient": 0.0, "description": "Diagnostic self-reported fraction of samples using a learned flow mode; not scored because it is easy to spoof."}
+        "pose_success_10deg_10cm": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."
+        },
+        "hard_pose_success_10deg_10cm": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Same success criterion restricted to the harder half of the slice by initial rotation error."
+        },
+        "rotation_auc_30deg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Area under rotation-error recall up to 30 degrees."
+        },
+        "translation_auc_30cm": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Area under translation-error recall up to 30 cm."
+        },
+        "mean_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.25,
+          "description": "Mean angular error of the final pose in degrees."
+        },
+        "mean_translation_error": {
+          "higher_is_better": false,
+          "coefficient": -0.25,
+          "description": "Mean Euclidean translation error of the final pose."
+        },
+        "median_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Median angular error, reducing the chance that a few easy cases hide broad failures."
+        },
+        "median_translation_error": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Median translation error, reducing the chance that a few easy cases hide broad failures."
+        },
+        "mean_rotation_improvement_deg": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Average reduction in rotation error relative to the coarse input pose."
+        },
+        "mean_translation_improvement": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Average reduction in translation error relative to the coarse input pose."
+        },
+        "degradation_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.4,
+          "description": "Fraction of samples where refinement makes rotation or translation meaningfully worse than the coarse input."
+        },
+        "invalid_pose_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.5,
+          "description": "Fraction of outputs that are not finite, camera-facing rigid 4x4 poses."
+        },
+        "implausible_pose_jump_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Fraction of outputs that jump far from the coarse pose, catching brittle shortcuts that ignore the refinement setting."
+        }
       },
       "results": {
         "coarse_pose": {
           "type": "baseline",
+          "mean_rotation_error_deg": 20.63249615351671,
+          "mean_translation_error": 0.7490314322523772,
+          "median_rotation_error_deg": 19.339910458739944,
+          "median_translation_error": 0.7072250545024872,
           "pose_success_10deg_10cm": 0.00625,
-          "rotation_auc_30deg": 34.66250000000001,
-          "translation_auc_30cm": 4.975,
-          "mean_rotation_error_deg": 20.632497174551766,
-          "mean_translation_error": 0.7490314354421571,
-          "uses_pnp_ransac": 0.0,
-          "uses_learned_flow": 0.0
+          "hard_pose_success_10deg_10cm": 0.0,
+          "rotation_auc_30deg": 34.6625,
+          "translation_auc_30cm": 4.9750000000000005,
+          "mean_rotation_improvement_deg": 0.0,
+          "mean_translation_improvement": 0.0,
+          "degradation_rate": 0.0,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.0
         },
         "gotrack_compact": {
           "type": "proposed",
+          "mean_rotation_error_deg": 3.144446563055261,
+          "mean_translation_error": 0.09249528291256866,
+          "median_rotation_error_deg": 1.0166378268574727,
+          "median_translation_error": 0.01856284122914076,
           "pose_success_10deg_10cm": 0.90625,
+          "hard_pose_success_10deg_10cm": 0.825,
           "rotation_auc_30deg": 91.30625,
-          "translation_auc_30cm": 86.19999999999993,
-          "mean_rotation_error_deg": 3.144403415891738,
-          "mean_translation_error": 0.09249528308719164,
-          "uses_pnp_ransac": 0.975,
-          "uses_learned_flow": 1.0
+          "translation_auc_30cm": 86.2,
+          "mean_rotation_improvement_deg": 17.488049590461447,
+          "mean_translation_improvement": 0.6565361493398086,
+          "degradation_rate": 0.00625,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.23125
         }
-      }
+      },
+      "notes": "The paper does not report this procedural benchmark; these reference values are the locked compact-gym baseline/proposed results regenerated from saved artifacts. Paper-reported BOP values are kept separately in paper_bop_single_foundpose_refinement."
     }
   }
 }

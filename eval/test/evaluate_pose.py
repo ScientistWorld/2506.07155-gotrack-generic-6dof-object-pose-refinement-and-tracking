@@ -99,8 +99,6 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
 
     rot = []
     trans = []
-    learned_flow = []
-    inliers = []
     initial_rot = []
     initial_trans = []
     invalid = []
@@ -125,8 +123,6 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
         initial_trans.append(it)
         invalid.append(not is_valid)
         implausible_jump.append(jump_rot > 90.0 or jump_trans > 1.0)
-        learned_flow.append(bool(sample.get("learned_flow", False)))
-        inliers.append(int(sample.get("inliers", 0)))
 
     success = [r < 10.0 and t < 0.10 for r, t in zip(rot, trans)]
     hard_cutoff = median(initial_rot)
@@ -150,8 +146,6 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
         "degradation_rate": sum(degraded) / len(degraded),
         "invalid_pose_rate": sum(invalid) / len(invalid),
         "implausible_pose_jump_rate": sum(implausible_jump) / len(implausible_jump),
-        "uses_pnp_ransac": sum(v > 0 for v in inliers) / len(inliers),
-        "uses_learned_flow": sum(learned_flow) / len(learned_flow),
     }
 
 

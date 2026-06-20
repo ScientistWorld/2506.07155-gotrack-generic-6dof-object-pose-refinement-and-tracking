@@ -3,22 +3,34 @@
     "synthetic_pose_refinement": {
       "results": {
         "coarse_pose": {
-          "mean_rotation_error_deg": 20.632494824956023,
-          "mean_translation_error": 0.7490314380731433,
+          "mean_rotation_error_deg": 20.63249615351671,
+          "mean_translation_error": 0.7490314322523772,
+          "median_rotation_error_deg": 19.339910458739944,
+          "median_translation_error": 0.7072250545024872,
           "pose_success_10deg_10cm": 0.00625,
-          "rotation_auc_30deg": 34.66250000000001,
-          "translation_auc_30cm": 4.975,
-          "uses_pnp_ransac": 0.0,
-          "uses_learned_flow": 0.0
+          "hard_pose_success_10deg_10cm": 0.0,
+          "rotation_auc_30deg": 34.6625,
+          "translation_auc_30cm": 4.9750000000000005,
+          "mean_rotation_improvement_deg": 0.0,
+          "mean_translation_improvement": 0.0,
+          "degradation_rate": 0.0,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.0
         },
         "gotrack_compact": {
-          "mean_rotation_error_deg": 3.144403415891738,
-          "mean_translation_error": 0.09249528308719164,
+          "mean_rotation_error_deg": 3.144446563055261,
+          "mean_translation_error": 0.09249528291256866,
+          "median_rotation_error_deg": 1.0166378268574727,
+          "median_translation_error": 0.01856284122914076,
           "pose_success_10deg_10cm": 0.90625,
+          "hard_pose_success_10deg_10cm": 0.825,
           "rotation_auc_30deg": 91.30625,
-          "translation_auc_30cm": 86.19999999999993,
-          "uses_pnp_ransac": 0.975,
-          "uses_learned_flow": 1.0
+          "translation_auc_30cm": 86.2,
+          "mean_rotation_improvement_deg": 17.488049590461447,
+          "mean_translation_improvement": 0.6565361493398086,
+          "degradation_rate": 0.00625,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.23125
         }
       }
     }

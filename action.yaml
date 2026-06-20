@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Final audit passed: validate.py --compare succeeds, scores show compact learned GoTrack flow-to-PnP improves over coarse pose, and the environment is packaged at core_claim."
+notes: "Final verification passed: method-agnostic docs and scoring were tightened, validate.py --compare passes, and the compact gym remains at core_claim."

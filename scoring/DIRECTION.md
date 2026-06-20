@@ -1,5 +1,5 @@
 # Direction
 
-Future work should improve correspondence-driven 6DoF pose refinement in the GoTrack problem family: better flow or visibility prediction, stronger template and crop encoders, improved correspondence filtering, iterative refinement, or frame-to-frame propagation.
+Future work should improve model-based 6DoF pose refinement from an RGB observation, object geometry, camera intrinsics, and a coarse initial pose. Strong directions include improving robustness to poor initial poses, occlusion, ambiguous surface appearance, and unstable predictions across difficult samples.
 
-Do not switch to direct pose regression, object-specific memorization, or test-time access to ground-truth poses. Improvements should preserve the paper's analysis-by-synthesis correspondence path.
+Do not use object-specific memorization, test-time access to ground-truth poses, or changes to the held-out benchmark data. Improvements should remain within the rigid-object pose-refinement problem rather than changing the task definition.

@@ -36,5 +36,10 @@
 - The pathological translation outlier is gone: mean translation error is `0.0925`, all samples use learned flow, and PnP-RANSAC is accepted on `97.5%` of samples with guarded fallback for the remainder.
 - Updated `scripts/reproduce.sh` to run the validated compact configuration and final `validate.py --compare`.
 
+### [2026-06-20 00:26] - core_claim
+- Final verification kept the milestone at `core_claim`.
+- Tightened method-agnostic evaluation/scoring docs and regenerated score files so all nonzero rubric metrics are present in `scores.json`.
+- `python validate.py --compare` passes after the verification fixes.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.

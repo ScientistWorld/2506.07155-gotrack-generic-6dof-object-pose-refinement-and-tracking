@@ -9,15 +9,13 @@
           "median_translation_error": 0.7618051469326019,
           "pose_success_10deg_10cm": 0.0125,
           "hard_pose_success_10deg_10cm": 0.0,
-          "rotation_auc_30deg": 34.37500000000001,
-          "translation_auc_30cm": 3.5250000000000004,
+          "rotation_auc_30deg": 34.375,
+          "translation_auc_30cm": 3.525,
           "mean_rotation_improvement_deg": 0.0,
           "mean_translation_improvement": 0.0,
           "degradation_rate": 0.0,
           "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.0,
-          "uses_pnp_ransac": 0.0,
-          "uses_learned_flow": 0.0
+          "implausible_pose_jump_rate": 0.0
         },
         "gotrack_compact": {
           "mean_rotation_error_deg": 3.4715801451456696,
@@ -26,15 +24,13 @@
           "median_translation_error": 0.022068563848733902,
           "pose_success_10deg_10cm": 0.8875,
           "hard_pose_success_10deg_10cm": 0.775,
-          "rotation_auc_30deg": 90.9500000000001,
-          "translation_auc_30cm": 84.77500000000003,
+          "rotation_auc_30deg": 90.95,
+          "translation_auc_30cm": 84.775,
           "mean_rotation_improvement_deg": 17.291942217734196,
           "mean_translation_improvement": 0.666533523448743,
           "degradation_rate": 0.0125,
           "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.225,
-          "uses_pnp_ransac": 0.975,
-          "uses_learned_flow": 1.0
+          "implausible_pose_jump_rate": 0.225
         }
       }
     }
