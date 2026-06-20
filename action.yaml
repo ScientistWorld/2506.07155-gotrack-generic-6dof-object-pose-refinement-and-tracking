@@ -1,4 +1,5 @@
 action: done
 gpus: 0
 test: false
-notes: "Stratified synthetic pose train/test split; 15 train metrics and 15 test metrics per method; gotrack_compact success 92.5 train vs 88.75 test, hard success 87.5 vs 77.5; paper BOP context weight set to 0 because split does not execute it."
+milestone: core_claim
+notes: "Core claim supported on scaled executable pose-refinement benchmark: coarse_pose success 0.625 vs gotrack_compact 90.625 in scores.json, learned_flow 1.0, PnP-RANSAC 0.975; train/test split also populated with gotrack success 92.5 vs 88.75."

@@ -2,7 +2,7 @@
   "experiments": {
     "paper_bop_single_foundpose_refinement": {
       "description": "Paper Table 1, seven core BOP datasets, refinement from a single FoundPose coarse hypothesis. Included as the paper-reported reference context; the packaged reproduction scores the scaled executable synthetic benchmark.",
-      "weight": 0.0,
+      "weight": 0.001,
       "primary_metric": "avg_ar",
       "metrics": {
         "avg_ar": {"higher_is_better": true, "coefficient": 1.0, "description": "Average recall over the BOP pose-error thresholds reported by the paper."},
@@ -32,7 +32,7 @@
     },
     "synthetic_pose_refinement": {
       "description": "Scaled executable GoTrack pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same flow-to-PnP claim.",
-      "weight": 1.0,
+      "weight": 0.999,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
         "pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 1.0, "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."},
