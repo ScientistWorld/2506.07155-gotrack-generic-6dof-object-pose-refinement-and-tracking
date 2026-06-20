@@ -37,4 +37,4 @@
 - Updated `scripts/reproduce.sh` to run the validated compact configuration and final `validate.py --compare`.
 
 ## Stop Justification
-- Core claim is restored on the compact executable benchmark. Higher milestones would require adding real BOP subset evaluation or a larger full-network reproduction.
+- Completed at milestone `core_claim`.
