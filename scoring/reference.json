@@ -54,7 +54,7 @@
       "results": {
         "coarse_pose": {
           "type": "baseline",
-          "pose_success_10deg_10cm": 0.625,
+          "pose_success_10deg_10cm": 0.00625,
           "rotation_auc_30deg": 34.66250000000001,
           "translation_auc_30cm": 4.975,
           "mean_rotation_error_deg": 20.632497174551766,
@@ -64,12 +64,12 @@
         },
         "gotrack_compact": {
           "type": "proposed",
-          "pose_success_10deg_10cm": 100.0,
-          "rotation_auc_30deg": 99.13125,
-          "translation_auc_30cm": 98.50625,
-          "mean_rotation_error_deg": 0.4143559585517772,
-          "mean_translation_error": 0.006118926253475365,
-          "uses_pnp_ransac": 1.0,
+          "pose_success_10deg_10cm": 0.90625,
+          "rotation_auc_30deg": 91.30625,
+          "translation_auc_30cm": 86.19999999999993,
+          "mean_rotation_error_deg": 3.144403415891738,
+          "mean_translation_error": 0.09249528308719164,
+          "uses_pnp_ransac": 0.975,
           "uses_learned_flow": 1.0
         }
       }

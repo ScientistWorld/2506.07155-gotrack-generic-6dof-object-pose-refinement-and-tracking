@@ -54,7 +54,7 @@ def summarize(path: Path, test_data: Path) -> dict[str, float]:
     return {
         "mean_rotation_error_deg": mean(rot),
         "mean_translation_error": mean(trans),
-        "pose_success_10deg_10cm": 100.0 * sum(success) / len(success),
+        "pose_success_10deg_10cm": sum(success) / len(success),
         "rotation_auc_30deg": auc(rot, 30.0),
         "translation_auc_30cm": auc(trans, 0.30),
         "uses_pnp_ransac": sum(v > 0 for v in inliers) / len(inliers),

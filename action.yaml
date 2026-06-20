@@ -1,5 +1,5 @@
-action: done
+action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Core claim supported on scaled executable pose-refinement benchmark: coarse_pose success 0.625 vs gotrack_compact 90.625 in scores.json, learned_flow 1.0, PnP-RANSAC 0.975; train/test split also populated with gotrack success 92.5 vs 88.75."
+notes: "Regenerate scores.json and split scores after fixing pose_success_10deg_10cm units from percent to fraction."
