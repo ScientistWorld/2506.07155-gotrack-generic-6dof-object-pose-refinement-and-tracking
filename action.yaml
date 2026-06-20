@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: pending
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: ""
+notes: "Improvements: stratified train/test slice, pose-derived anti-shortcut metrics, self-reported flags made diagnostic-only, required design notes added. Notes: runner should check saturation and the public NPZ label exposure concern in DESIGN_NOTES.md."

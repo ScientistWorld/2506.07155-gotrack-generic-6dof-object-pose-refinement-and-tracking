@@ -2,12 +2,12 @@
   "experiments": {
     "paper_bop_single_foundpose_refinement": {
       "description": "Paper Table 1, seven core BOP datasets, refinement from a single FoundPose coarse hypothesis. Included as the paper-reported reference context; the packaged reproduction scores the scaled executable synthetic benchmark.",
-      "weight": 0.5,
+      "weight": 0.1,
       "primary_metric": "avg_ar",
       "metrics": {
-        "avg_ar": {"higher_is_better": true, "coefficient": 1.0},
-        "avg_armspd": {"higher_is_better": true, "coefficient": 0.5},
-        "neural_network_count": {"higher_is_better": false, "coefficient": -0.2}
+        "avg_ar": {"higher_is_better": true, "coefficient": 1.0, "description": "Average recall over the BOP pose-error thresholds reported by the paper."},
+        "avg_armspd": {"higher_is_better": true, "coefficient": 0.5, "description": "Average recall under the MSPD pose-error metric reported by the paper."},
+        "neural_network_count": {"higher_is_better": false, "coefficient": -0.2, "description": "Counts learned network stages to represent the paper's efficiency constraint without using wall-clock timing."}
       },
       "results": {
         "foundpose": {
@@ -32,16 +32,24 @@
     },
     "synthetic_pose_refinement": {
       "description": "Scaled executable GoTrack pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same flow-to-PnP claim.",
-      "weight": 0.5,
+      "weight": 0.9,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
-        "pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 1.0},
-        "rotation_auc_30deg": {"higher_is_better": true, "coefficient": 0.4},
-        "translation_auc_30cm": {"higher_is_better": true, "coefficient": 0.4},
-        "mean_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.3},
-        "mean_translation_error": {"higher_is_better": false, "coefficient": -0.3},
-        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.2},
-        "uses_learned_flow": {"higher_is_better": true, "coefficient": 0.2}
+        "pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 1.0, "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."},
+        "hard_pose_success_10deg_10cm": {"higher_is_better": true, "coefficient": 0.5, "description": "Same success criterion restricted to the harder half of the slice by initial rotation error."},
+        "rotation_auc_30deg": {"higher_is_better": true, "coefficient": 0.35, "description": "Area under rotation-error recall up to 30 degrees."},
+        "translation_auc_30cm": {"higher_is_better": true, "coefficient": 0.35, "description": "Area under translation-error recall up to 30 cm."},
+        "mean_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.25, "description": "Mean angular error of the final pose in degrees."},
+        "mean_translation_error": {"higher_is_better": false, "coefficient": -0.25, "description": "Mean Euclidean translation error of the final pose."},
+        "median_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.15, "description": "Median angular error, reducing the chance that a few easy cases hide broad failures."},
+        "median_translation_error": {"higher_is_better": false, "coefficient": -0.15, "description": "Median translation error, reducing the chance that a few easy cases hide broad failures."},
+        "mean_rotation_improvement_deg": {"higher_is_better": true, "coefficient": 0.3, "description": "Average reduction in rotation error relative to the coarse input pose."},
+        "mean_translation_improvement": {"higher_is_better": true, "coefficient": 0.3, "description": "Average reduction in translation error relative to the coarse input pose."},
+        "degradation_rate": {"higher_is_better": false, "coefficient": -0.4, "description": "Fraction of samples where refinement makes rotation or translation meaningfully worse than the coarse input."},
+        "invalid_pose_rate": {"higher_is_better": false, "coefficient": -0.5, "description": "Fraction of outputs that are not finite, camera-facing rigid 4x4 poses."},
+        "implausible_pose_jump_rate": {"higher_is_better": false, "coefficient": -0.3, "description": "Fraction of outputs that jump far from the coarse pose, catching brittle shortcuts that ignore the refinement setting."},
+        "uses_pnp_ransac": {"higher_is_better": true, "coefficient": 0.0, "description": "Diagnostic self-reported fraction of samples with positive PnP-RANSAC inlier counts; not scored because it is easy to spoof."},
+        "uses_learned_flow": {"higher_is_better": true, "coefficient": 0.0, "description": "Diagnostic self-reported fraction of samples using a learned flow mode; not scored because it is easy to spoof."}
       },
       "results": {
         "coarse_pose": {
