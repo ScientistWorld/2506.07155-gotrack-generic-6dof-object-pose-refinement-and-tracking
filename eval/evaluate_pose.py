@@ -112,6 +112,8 @@ def main() -> None:
     p.add_argument("--baseline", type=Path, default=Path("baseline/outputs/no_refinement_predictions.json"))
     p.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     p.add_argument("--scores", type=Path, default=Path("scoring/scores.json"))
+    p.add_argument("--experiment-name", default="synthetic_pose_refinement")
+    p.add_argument("--merge", action="store_true")
     args = p.parse_args()
     results = {}
     if args.baseline.exists():
@@ -119,7 +121,13 @@ def main() -> None:
     if args.gotrack.exists():
         results[args.method_name] = summarize(args.gotrack, args.test_data)
     args.scores.parent.mkdir(parents=True, exist_ok=True)
-    args.scores.write_text(json.dumps({"experiments": {"synthetic_pose_refinement": {"results": results}}}, indent=2))
+    if args.merge and args.scores.exists():
+        payload = json.loads(args.scores.read_text())
+        payload.setdefault("experiments", {})
+    else:
+        payload = {"experiments": {}}
+    payload["experiments"][args.experiment_name] = {"results": results}
+    args.scores.write_text(json.dumps(payload, indent=2))
     print(json.dumps(results, indent=2))
 
 

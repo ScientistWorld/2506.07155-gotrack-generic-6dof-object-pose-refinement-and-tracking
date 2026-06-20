@@ -24,13 +24,19 @@ def main() -> None:
     p.add_argument("--output", type=Path, default=Path("baseline/outputs/no_refinement_predictions.json"))
     p.add_argument("--image-size", type=int, default=96)
     p.add_argument("--points-per-axis", type=int, default=50)
+    p.add_argument("--samples", type=int, default=160)
+    p.add_argument("--seed", type=int, default=29)
+    p.add_argument("--rot-sigma", type=float, default=0.22)
+    p.add_argument("--trans-sigma", type=float, default=0.08)
     args = p.parse_args()
     if not args.test_data.exists():
         save_npz_dataset(
             args.test_data,
-            count=160,
+            count=args.samples,
             cfg=RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis),
-            seed=29,
+            seed=args.seed,
+            rot_sigma=args.rot_sigma,
+            trans_sigma=args.trans_sigma,
         )
     ds = np.load(args.test_data)
     samples = []

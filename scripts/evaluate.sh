@@ -28,10 +28,18 @@ mkdir -p scoring
 
 PREDICTIONS="${1:-method/outputs/gotrack_compact_predictions.json}"
 METHOD_NAME="${2:-gotrack_compact}"
+EXPERIMENT_NAME="${EXPERIMENT_NAME:-synthetic_pose_refinement}"
+
+MERGE_ARGS=()
+if [ "${MERGE_SCORES:-0}" = "1" ]; then
+  MERGE_ARGS+=(--merge)
+fi
 
 python -m eval.evaluate_pose \
-  --baseline baseline/outputs/no_refinement_predictions.json \
+  --baseline "${BASELINE_OUTPUT:-baseline/outputs/no_refinement_predictions.json}" \
   --gotrack "$PREDICTIONS" \
   --method-name "$METHOD_NAME" \
-  --test-data data/synthetic/test.npz \
-  --scores scoring/scores.json
+  --test-data "${TEST_DATA:-data/synthetic/test.npz}" \
+  --scores scoring/scores.json \
+  --experiment-name "$EXPERIMENT_NAME" \
+  "${MERGE_ARGS[@]}"

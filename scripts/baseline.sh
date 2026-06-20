@@ -18,9 +18,15 @@ set -e
 cd "$(dirname "$0")/.."
 
 python -m baseline.no_refinement \
-  --test-data data/synthetic/test.npz \
-  --output baseline/outputs/no_refinement_predictions.json \
+  --test-data "${TEST_DATA:-data/synthetic/test.npz}" \
+  --output "${BASELINE_OUTPUT:-baseline/outputs/no_refinement_predictions.json}" \
   --image-size "${IMAGE_SIZE:-64}" \
-  --points-per-axis "${POINTS_PER_AXIS:-42}"
+  --points-per-axis "${POINTS_PER_AXIS:-42}" \
+  --samples "${TEST_SAMPLES:-160}" \
+  --seed "${TEST_SEED:-29}" \
+  --rot-sigma "${TEST_ROT_SIGMA:-0.22}" \
+  --trans-sigma "${TEST_TRANS_SIGMA:-0.08}"
 
-bash scripts/evaluate.sh tmp/no_method_predictions.json gotrack_compact
+if [ "${SKIP_EVAL:-0}" != "1" ]; then
+  bash scripts/evaluate.sh tmp/no_method_predictions.json gotrack_compact
+fi

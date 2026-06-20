@@ -21,3 +21,5 @@ Metrics:
 - `implausible_pose_jump_rate`: fraction of outputs that move far from the supplied initial pose.
 
 The reference baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
+
+The default executable experiment is `synthetic_pose_refinement`. The expansion experiment `synthetic_pose_refinement_hard` uses the same metrics and artifact format but evaluates a harder generated test set with larger initial pose perturbations.

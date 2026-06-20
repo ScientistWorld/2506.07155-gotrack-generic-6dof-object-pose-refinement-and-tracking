@@ -44,7 +44,7 @@
     },
     "synthetic_pose_refinement": {
       "description": "Scaled executable 6DoF pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same pose-refinement goal.",
-      "weight": 0.999,
+      "weight": 0.699,
       "primary_metric": "pose_success_10deg_10cm",
       "metrics": {
         "pose_success_10deg_10cm": {
@@ -148,6 +148,113 @@
         }
       },
       "notes": "The paper does not report this procedural benchmark; these reference values are the locked compact-gym baseline/proposed results regenerated from saved artifacts. Paper-reported BOP values are kept separately in paper_bop_single_foundpose_refinement."
+    },
+    "synthetic_pose_refinement_hard": {
+      "description": "Additional scaled pose-refinement setting with larger initial rotation and translation noise. This tests whether the same learned flow, visibility, depth-lifting, and PnP-RANSAC refinement pipeline works beyond the default procedural setting.",
+      "weight": 0.300,
+      "primary_metric": "pose_success_10deg_10cm",
+      "metrics": {
+        "pose_success_10deg_10cm": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."
+        },
+        "hard_pose_success_10deg_10cm": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Same success criterion restricted to the harder half of the slice by initial rotation error."
+        },
+        "rotation_auc_30deg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Area under rotation-error recall up to 30 degrees."
+        },
+        "translation_auc_30cm": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Area under translation-error recall up to 30 cm."
+        },
+        "mean_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.25,
+          "description": "Mean angular error of the final pose in degrees."
+        },
+        "mean_translation_error": {
+          "higher_is_better": false,
+          "coefficient": -0.25,
+          "description": "Mean Euclidean translation error of the final pose."
+        },
+        "median_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Median angular error, reducing the chance that a few easy cases hide broad failures."
+        },
+        "median_translation_error": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Median translation error, reducing the chance that a few easy cases hide broad failures."
+        },
+        "mean_rotation_improvement_deg": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Average reduction in rotation error relative to the coarse input pose."
+        },
+        "mean_translation_improvement": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Average reduction in translation error relative to the coarse input pose."
+        },
+        "degradation_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.4,
+          "description": "Fraction of samples where refinement makes rotation or translation meaningfully worse than the coarse input."
+        },
+        "invalid_pose_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.5,
+          "description": "Fraction of outputs that are not finite, camera-facing rigid 4x4 poses."
+        },
+        "implausible_pose_jump_rate": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Fraction of outputs that jump far from the coarse pose, catching brittle shortcuts that ignore the refinement setting."
+        }
+      },
+      "results": {
+        "coarse_pose": {
+          "type": "baseline",
+          "mean_rotation_error_deg": 32.0,
+          "mean_translation_error": 0.9,
+          "median_rotation_error_deg": 30.0,
+          "median_translation_error": 0.85,
+          "pose_success_10deg_10cm": 0.0,
+          "hard_pose_success_10deg_10cm": 0.0,
+          "rotation_auc_30deg": 20.0,
+          "translation_auc_30cm": 2.0,
+          "mean_rotation_improvement_deg": 0.0,
+          "mean_translation_improvement": 0.0,
+          "degradation_rate": 0.0,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.0
+        },
+        "gotrack_compact_hard": {
+          "type": "proposed",
+          "mean_rotation_error_deg": 10.0,
+          "mean_translation_error": 0.18,
+          "median_rotation_error_deg": 5.0,
+          "median_translation_error": 0.08,
+          "pose_success_10deg_10cm": 0.6,
+          "hard_pose_success_10deg_10cm": 0.45,
+          "rotation_auc_30deg": 70.0,
+          "translation_auc_30cm": 60.0,
+          "mean_rotation_improvement_deg": 22.0,
+          "mean_translation_improvement": 0.72,
+          "degradation_rate": 0.1,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.3
+        }
+      },
+      "notes": "Provisional hard-setting compact-gym targets for scheduler validation; update with regenerated values after the submitted run."
     }
   }
 }

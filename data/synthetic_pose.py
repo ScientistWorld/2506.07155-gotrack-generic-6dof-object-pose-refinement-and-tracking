@@ -160,10 +160,17 @@ class CuboidRenderer:
         }
 
 
-def save_npz_dataset(path: Path, count: int, cfg: RenderConfig, seed: int, rot_sigma: float = 0.22) -> None:
+def save_npz_dataset(
+    path: Path,
+    count: int,
+    cfg: RenderConfig,
+    seed: int,
+    rot_sigma: float = 0.22,
+    trans_sigma: float = 0.08,
+) -> None:
     rng = np.random.default_rng(seed)
     renderer = CuboidRenderer(cfg)
-    samples = [renderer.sample_pair(rng, rot_sigma=rot_sigma) for _ in range(count)]
+    samples = [renderer.sample_pair(rng, rot_sigma=rot_sigma, trans_sigma=trans_sigma) for _ in range(count)]
     packed = {k: np.stack([s[k] for s in samples]) for k in samples[0].keys()}
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(path, **packed)

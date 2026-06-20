@@ -41,5 +41,10 @@
 - Tightened method-agnostic evaluation/scoring docs and regenerated score files so all nonzero rubric metrics are present in `scores.json`.
 - `python validate.py --compare` passes after the verification fixes.
 
+### [2026-06-20 00:31] - core_claim
+- Prepared an expansion job toward `core_claim_plus` without claiming the higher milestone before results exist.
+- Added a hard synthetic pose-refinement setting with larger initial pose perturbations, configurable data generation, path-parameterized baseline/method scripts, and score merging across experiments.
+- Updated `scripts/run.sh` to regenerate default and hard artifacts from scratch, then validate the workspace.
+
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Not stopping; an expansion job is being submitted toward `core_claim_plus`.

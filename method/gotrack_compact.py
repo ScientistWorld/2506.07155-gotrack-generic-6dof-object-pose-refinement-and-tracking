@@ -160,9 +160,23 @@ def train(args: argparse.Namespace) -> None:
         torch.cuda.manual_seed_all(args.seed)
     cfg = RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis)
     if not args.train_data.exists():
-        save_npz_dataset(args.train_data, args.train_samples, cfg, seed=11)
+        save_npz_dataset(
+            args.train_data,
+            args.train_samples,
+            cfg,
+            seed=args.train_seed,
+            rot_sigma=args.train_rot_sigma,
+            trans_sigma=args.train_trans_sigma,
+        )
     if not args.test_data.exists():
-        save_npz_dataset(args.test_data, args.test_samples, cfg, seed=29)
+        save_npz_dataset(
+            args.test_data,
+            args.test_samples,
+            cfg,
+            seed=args.test_seed,
+            rot_sigma=args.test_rot_sigma,
+            trans_sigma=args.test_trans_sigma,
+        )
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     if args.model_kind == "learned_correlation":
         train_learned_correlation(args, device)
@@ -513,6 +527,12 @@ def main() -> None:
     tr.add_argument("--visibility-margin", type=float, default=0.85)
     tr.add_argument("--visibility-scale", type=float, default=20.0)
     tr.add_argument("--seed", type=int, default=123)
+    tr.add_argument("--train-seed", type=int, default=11)
+    tr.add_argument("--test-seed", type=int, default=29)
+    tr.add_argument("--train-rot-sigma", type=float, default=0.22)
+    tr.add_argument("--test-rot-sigma", type=float, default=0.22)
+    tr.add_argument("--train-trans-sigma", type=float, default=0.08)
+    tr.add_argument("--test-trans-sigma", type=float, default=0.08)
     tr.add_argument("--cpu", action="store_true")
     pr = sub.add_parser("predict")
     pr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
