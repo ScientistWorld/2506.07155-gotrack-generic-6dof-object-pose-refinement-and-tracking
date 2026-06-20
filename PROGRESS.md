@@ -33,6 +33,8 @@ Follow-up audit on 2026-06-19 found that the post-polish checked-in `scores.json
 
 Continuation audit at 2026-06-19 23:46 confirmed the implementation still follows the GoTrack computation path in compact form: learned dense correspondence and visibility prediction, template-depth lifting to 2D-3D correspondences, and PnP-RANSAC pose refinement. The evaluator remains independent of `method/` and recomputes pose errors from held-out labels. The checked-in scores remain stale from the pre-guard run, so the next action is a fresh GPU validation job.
 
+GPU test job `1dc768d9-363` completed with exit code 0 and regenerated the compact benchmark after the PnP plausibility guard. The coarse-pose baseline remains at `0.625%` pose success, `34.66` rotation AUC, `4.98` translation AUC, `20.63` degrees mean rotation error, and `0.749` mean translation error. The compact GoTrack learned correspondence-to-PnP method now scores `90.625%` pose success, `91.31` rotation AUC, `86.20` translation AUC, `3.14` degrees mean rotation error, and `0.0925` mean translation error. All method samples use learned flow (`uses_learned_flow = 1.0`), and PnP-RANSAC is accepted for `97.5%` of samples; guarded fallback handles the remaining cases without invalid pose explosions. This restores `core_claim` on the scaled executable benchmark.
+
 ## Deviations From Paper
 
 - The full paper trains a DINOv2 plus CroCoV2/DPT model on MegaPose-GSO and evaluates on BOP and tracking datasets. This workspace currently uses a procedural cuboid dataset to keep the first reproduction runnable within the available environment.
@@ -44,7 +46,7 @@ Continuation audit at 2026-06-19 23:46 confirmed the implementation still follow
 ## What Remains
 
 - Higher milestones would require adding real BOP subset evaluation, the full learned DINOv2/CroCoV2 flow network, or the frame-to-frame tracking propagation experiment.
-- Current milestone is `method_runs` pending a fresh validation job. Restoring `core_claim` requires regenerated scores that show a clear learned-flow improvement over the coarse baseline without pathological PnP outliers.
+- The current milestone is `core_claim` on the compact procedural benchmark. Higher milestones would require adding real BOP subset evaluation, the full DINOv2/CroCoV2-style network, frame-to-frame tracking propagation, or additional benchmark axes.
 
 ## Issues
 

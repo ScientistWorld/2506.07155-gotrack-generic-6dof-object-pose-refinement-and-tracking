@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -30,5 +30,11 @@
 - Confirmed `eval/` is method-independent and validation passes structurally, but `scoring/scores.json` is still the stale pre-guard artifact with an invalid translation outlier.
 - Resubmitting the patched GPU validation run to regenerate all outputs from scratch before restoring `core_claim`.
 
+### [2026-06-19 23:58] - core_claim
+- Job `1dc768d9-363` completed successfully and regenerated outputs after the PnP plausibility guard.
+- The coarse-pose baseline scored `0.625%` pose success at 10 degrees / 10 cm, while compact GoTrack scored `90.625%`.
+- The pathological translation outlier is gone: mean translation error is `0.0925`, all samples use learned flow, and PnP-RANSAC is accepted on `97.5%` of samples with guarded fallback for the remainder.
+- Updated `scripts/reproduce.sh` to run the validated compact configuration and final `validate.py --compare`.
+
 ## Stop Justification
-- Work is ongoing; current submitted run is intended to restore `core_claim`.
+- Core claim is restored on the compact executable benchmark. Higher milestones would require adding real BOP subset evaluation or a larger full-network reproduction.

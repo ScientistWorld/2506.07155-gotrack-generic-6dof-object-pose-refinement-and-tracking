@@ -21,5 +21,12 @@ cd /home/user
 rm -f data/synthetic/train.npz data/synthetic/test.npz
 rm -f baseline/outputs/no_refinement_predictions.json method/outputs/gotrack_compact_predictions.json scoring/scores.json
 
-bash scripts/baseline.sh
-bash scripts/method.sh
+IMAGE_SIZE="${IMAGE_SIZE:-64}" POINTS_PER_AXIS="${POINTS_PER_AXIS:-42}" \
+  bash scripts/baseline.sh
+
+EPOCHS="${EPOCHS:-3}" TRAIN_SAMPLES="${TRAIN_SAMPLES:-360}" TEST_SAMPLES="${TEST_SAMPLES:-160}" \
+  IMAGE_SIZE="${IMAGE_SIZE:-64}" POINTS_PER_AXIS="${POINTS_PER_AXIS:-42}" \
+  FLOW_MODE="${FLOW_MODE:-learned_correlation}" \
+  bash scripts/method.sh
+
+python validate.py --compare

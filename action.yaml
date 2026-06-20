@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: true
-milestone: method_runs
-notes: "Continuation audit complete. Regenerate baseline, learned compact GoTrack predictions, scores, and validation after the PnP plausibility guard; restore core_claim only if the stale translation outlier is gone."
+action: done
+milestone: core_claim
+notes: "Job 1dc768d9-363 restored the core claim on the compact executable benchmark: learned compact GoTrack improves pose success from 0.625% to 90.625%, removes the invalid PnP translation outlier, and passes validate.py --compare."
