@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Core claim supported with fraction-valued pose_success metrics: scores.json coarse_pose 0.00625 vs gotrack_compact 0.90625; split scores train/test gotrack 0.925 vs 0.8875."
+notes: "Audited downloads and paths; made standard scripts clone-relative and confirmed no external artifacts are required."
