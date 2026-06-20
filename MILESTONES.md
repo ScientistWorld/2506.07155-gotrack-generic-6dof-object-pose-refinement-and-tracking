@@ -52,4 +52,4 @@
 - Validation passes and the workspace is ready at `core_claim`.
 
 ## Stop Justification
-- Final verification complete. The compact executable benchmark supports the core claim; higher milestones require additional completed experiments.
+- Completed at milestone `core_claim`.

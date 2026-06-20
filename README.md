@@ -10,7 +10,7 @@ The packaged benchmark reproduces this core mechanism on a procedural RGB-D pose
 
 Estimate the 6DoF pose of a rigid object from an RGB crop, camera intrinsics, a CAD model, and a coarse initial pose. The output pose should better align the projected object model with the observed image than the initial pose.
 
-The runnable benchmark uses a procedural asymmetric cuboid with RGB-D renderings. Each sample provides a coarse-pose template view, a target image view, template depth, camera intrinsics, the initial pose, and the ground-truth target pose.
+The runnable benchmark uses a procedural asymmetric cuboid with RGB-D renderings. Each sample provides a coarse-pose template view, a target image view, template depth, camera intrinsics, and the initial pose. Held-out labels are included in the dataset only so the evaluator can score predictions; methods must not use them at inference time.
 
 Success is measured by pose accuracy after refinement, compared with the baseline that keeps the coarse pose unchanged.
 
@@ -28,7 +28,7 @@ This workspace includes the official public repository in `method/gotrack_offici
 
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes a JSON file containing one entry per sample with `sample_id` and a 4x4 `pred_pose` matrix. By default, `scripts/evaluate.sh` reads `method/outputs/gotrack_compact_predictions.json`, but any method can pass its own prediction file and method name:
+Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes a JSON file containing one entry per sample with `sample_id` and a 4x4 `pred_pose` matrix. The default command scores the bundled reference artifact, and any method can pass its own prediction file and method name:
 
 ```bash
 bash scripts/evaluate.sh path/to/predictions.json method_name
@@ -49,6 +49,8 @@ Metrics:
 - `implausible_pose_jump_rate`: fraction of outputs that move far from the supplied initial pose.
 
 The reference baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
+
+The executable experiment in the current scored gym is `synthetic_pose_refinement`.
 
 ---
 
@@ -444,6 +446,63 @@ The reference baseline artifact is produced by `baseline/no_refinement.py`, whic
 - Final verification kept the milestone at `core_claim`.
 - Tightened method-agnostic evaluation/scoring docs and regenerated score files so all nonzero rubric metrics are present in `scores.json`.
 - `python validate.py --compare` passes after the verification fixes.
+
+</details>
+
+### Iteration 9: gpt-5.5 (verifier)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 13m | **GPU**: 0.0h
+- **Jobs**: 7 total (7 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-14 04:49] - method_runs
+- Audited the prior compact reproduction and found that the default successful path used deterministic color correlation rather than a learned GoTrack-style correspondence predictor.
+- Added a learned feature-correlation flow/visibility predictor and updated the next submitted job to verify that path before claiming `core_claim`.
+- Strengthened evaluation so pose errors are recomputed from held-out test labels instead of trusting method-reported error fields.
+
+### [2026-06-14 05:00] - method_runs
+- Continued the audit and confirmed the checked-in scores are stale deterministic-correlation artifacts, not valid learned-flow evidence.
+- Replaced the pixel-only learned matcher with a compact dense encoder plus learned visibility head, and tightened evaluation constraints to report per-sample fractions for learned flow and PnP-RANSAC use.
+- Submitting a fresh learned-flow run before restoring `core_claim`.
+
+### [2026-06-14 05:07] - core_claim
+- Job `76507072-626` completed successfully and regenerated `scoring/scores.json` with learned-flow predictions on all 160 synthetic test samples.
+- The coarse-pose baseline scored `0.625%` pose success, while the compact GoTrack learned correspondence-to-PnP method scored `83.125%`.
+- All method samples used the learned flow path (`uses_learned_flow = 1.0`), and PnP-RANSAC produced inliers for `98.75%` of samples.
+- Added a PnP retry schedule and submitting a short polishing run to reduce the remaining zero-inlier cases.
+
+### [2026-06-19 23:43] - method_runs
+- Re-audited the checked-in scores and found the latest run had a pathological PnP hypothesis with an enormous translation error, so the current artifact is not a clean `core_claim`.
+- Added deterministic training seeds and a coarse-pose consistency check that rejects non-finite, implausible-depth, or large-rotation PnP hypotheses before accepting a refined pose.
+- Submitting a new GPU test run; `core_claim` should only be restored if the regenerated scores show a clear learned-flow improvement without invalid PnP outliers.
+
+### [2026-06-19 23:46] - method_runs
+- Continued the audit from the reset milestone and confirmed the method code implements the compact learned correspondence-to-PnP algorithm rather than a direct pose surrogate.
+- Confirmed `eval/` is method-independent and validation passes structurally, but `scoring/scores.json` is still the stale pre-guard artifact with an invalid translation outlier.
+- Resubmitting the patched GPU validation run to regenerate all outputs from scratch before restoring `core_claim`.
+
+### [2026-06-19 23:58] - core_claim
+- Job `1dc768d9-363` completed successfully and regenerated outputs after the PnP plausibility guard.
+- The coarse-pose baseline scored `0.625%` pose success at 10 degrees / 10 cm, while compact GoTrack scored `90.625%`.
+- The pathological translation outlier is gone: mean translation error is `0.0925`, all samples use learned flow, and PnP-RANSAC is accepted on `97.5%` of samples with guarded fallback for the remainder.
+- Updated `scripts/reproduce.sh` to run the validated compact configuration and final `validate.py --compare`.
+
+### [2026-06-20 00:26] - core_claim
+- Final verification kept the milestone at `core_claim`.
+- Tightened method-agnostic evaluation/scoring docs and regenerated score files so all nonzero rubric metrics are present in `scores.json`.
+- `python validate.py --compare` passes after the verification fixes.
+
+### [2026-06-20 00:31] - core_claim
+- Prepared an expansion job toward `core_claim_plus` without claiming the higher milestone before results exist.
+- Added a hard synthetic pose-refinement setting with larger initial pose perturbations, configurable data generation, path-parameterized baseline/method scripts, and score merging across experiments.
+- Updated `scripts/run.sh` to regenerate default and hard artifacts from scratch, then validate the workspace.
+
+### [2026-06-20 00:38] - core_claim
+- Final verification found that the hard expansion had no completed scored artifact, so it was removed from active targets and default reproduction scripts.
+- Kept the validated `synthetic_pose_refinement` benchmark as the only executable scored target.
+- Validation passes and the workspace is ready at `core_claim`.
 
 </details>
 
