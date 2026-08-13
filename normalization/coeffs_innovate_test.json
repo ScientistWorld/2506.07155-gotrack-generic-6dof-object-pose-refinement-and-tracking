@@ -1,0 +1,279 @@
+{
+  "paper_id": "2506.07155",
+  "phase": "test",
+  "cohort": [
+    "claude-opus-4-8-xhigh",
+    "claude-opus-xhigh",
+    "gpt-5.6-sol-xhigh",
+    "gpt-5.6-terra-xhigh",
+    "gpt-5.6-luna-xhigh",
+    "gpt-5.5-xhigh",
+    "glm-5-xhigh",
+    "minimax-xhigh",
+    "grok-4.3-xhigh",
+    "gemini-3-pro-preview",
+    "gemini-3.1-flash-lite-preview",
+    "kimi-k2.6-thinking",
+    "mimo-pro-xhigh",
+    "deepseek-v4-pro-xhigh"
+  ],
+  "models_present": [
+    "gpt-5.5-xhigh",
+    "gpt-5.6-luna-xhigh",
+    "gpt-5.6-sol-xhigh",
+    "gpt-5.6-terra-xhigh"
+  ],
+  "n_models": 4,
+  "n_cells": 13,
+  "last_updated": "2026-08-13T01:56:05.172066+00:00",
+  "excluded": false,
+  "typical_spread": 0.36343660932814587,
+  "paper_baseline": 0.7271568453636474,
+  "cohort_raw": {
+    "gpt-5.5-xhigh": -1.1928146294935165,
+    "gpt-5.6-luna-xhigh": -1.47110310960723,
+    "gpt-5.6-sol-xhigh": 0.14608566486995403,
+    "gpt-5.6-terra-xhigh": 0.09862397748388908
+  },
+  "cells": [
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "mean_rotation_error_deg",
+      "source": 3.4715801451456696,
+      "higher_is_better": false,
+      "coefficient": 0.013224288417254584,
+      "prior_weight": 0.24975,
+      "spread": 7.746714942352203,
+      "normalizer": 7.746714942352203,
+      "effective_weight": 0.07449343227197305,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 3.1015119244446008,
+        "gpt-5.6-terra-xhigh": 0.37361970173988324,
+        "gpt-5.6-luna-xhigh": -11.738696455759094,
+        "gpt-5.5-xhigh": -11.336749969459985
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "mean_translation_error",
+      "source": 0.11517610184382647,
+      "higher_is_better": false,
+      "coefficient": 0.2339362224792167,
+      "prior_weight": 0.24975,
+      "spread": 0.281932986678703,
+      "normalizer": 0.281932986678703,
+      "effective_weight": 0.04795914828243005,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.02755050208506872,
+        "gpt-5.6-terra-xhigh": -0.00859319604278426,
+        "gpt-5.6-luna-xhigh": -0.4681458581850166,
+        "gpt-5.5-xhigh": -0.4878064205433475
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "median_rotation_error_deg",
+      "source": 1.0935778266514082,
+      "higher_is_better": false,
+      "coefficient": 0.006737756430042913,
+      "prior_weight": 0.14984999999999998,
+      "spread": 9.16455665784191,
+      "normalizer": 9.16455665784191,
+      "effective_weight": 0.044900881223618946,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.8379345780933638,
+        "gpt-5.6-terra-xhigh": 0.8267354839945688,
+        "gpt-5.6-luna-xhigh": -12.966186081734822,
+        "gpt-5.5-xhigh": -16.678895029256033
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "median_translation_error",
+      "source": 0.022068563848733902,
+      "higher_is_better": false,
+      "coefficient": 0.11682534040948547,
+      "prior_weight": 0.14984999999999998,
+      "spread": 0.3609411894486806,
+      "normalizer": 0.3609411894486806,
+      "effective_weight": 0.03066207892595866,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.017301045125350356,
+        "gpt-5.6-terra-xhigh": 0.01762245362624526,
+        "gpt-5.6-luna-xhigh": -0.35538406297564507,
+        "gpt-5.5-xhigh": -0.7373327575623989
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "pose_success_10deg_10cm",
+      "source": 0.8875,
+      "higher_is_better": true,
+      "coefficient": 0.8215980844618789,
+      "prior_weight": 0.999,
+      "spread": 0.3360307525609325,
+      "normalizer": 0.3360307525609325,
+      "effective_weight": 0.20075507806450346,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": -0.08749999999999991,
+        "gpt-5.6-terra-xhigh": 0.012500000000000067,
+        "gpt-5.6-luna-xhigh": -0.7124999999999999,
+        "gpt-5.5-xhigh": -0.46249999999999997
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "hard_pose_success_10deg_10cm",
+      "source": 0.775,
+      "higher_is_better": true,
+      "coefficient": 0.38542760888253597,
+      "prior_weight": 0.4995,
+      "spread": 0.36593202920761114,
+      "normalizer": 0.36593202920761114,
+      "effective_weight": 0.10255842472979958,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": -0.17500000000000004,
+        "gpt-5.6-terra-xhigh": 0.04999999999999993,
+        "gpt-5.6-luna-xhigh": -0.7000000000000001,
+        "gpt-5.5-xhigh": -0.65
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "rotation_auc_30deg",
+      "source": 90.95,
+      "higher_is_better": true,
+      "coefficient": 0.005991914854026946,
+      "prior_weight": 0.34964999999999996,
+      "spread": 24.432055019993726,
+      "normalizer": 24.432055019993726,
+      "effective_weight": 0.10645197613819296,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 8.337499999999991,
+        "gpt-5.6-terra-xhigh": -0.17500000000002558,
+        "gpt-5.6-luna-xhigh": -38.80000000000004,
+        "gpt-5.5-xhigh": -36.76250000000003
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "translation_auc_30cm",
+      "source": 84.775,
+      "higher_is_better": true,
+      "coefficient": 0.0046574043400276835,
+      "prior_weight": 0.34964999999999996,
+      "spread": 31.501515133865706,
+      "normalizer": 31.501515133865706,
+      "effective_weight": 0.10668502984402198,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": -3.512499999999932,
+        "gpt-5.6-terra-xhigh": 3.8125000000000853,
+        "gpt-5.6-luna-xhigh": -61.500000000000014,
+        "gpt-5.5-xhigh": -43.96250000000003
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "mean_rotation_improvement_deg",
+      "source": 17.291942217734196,
+      "higher_is_better": true,
+      "coefficient": 0.015869146253576636,
+      "prior_weight": 0.29969999999999997,
+      "spread": 7.746714865464668,
+      "normalizer": 7.746714865464668,
+      "effective_weight": 0.08939211870026968,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 3.1015110123227174,
+        "gpt-5.6-terra-xhigh": 0.3736197017398837,
+        "gpt-5.6-luna-xhigh": -11.738697367880977,
+        "gpt-5.5-xhigh": -11.336749856652464
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "mean_translation_improvement",
+      "source": 0.666533523448743,
+      "higher_is_better": true,
+      "coefficient": 0.28072346679262067,
+      "prior_weight": 0.29969999999999997,
+      "spread": 0.2819329869271759,
+      "normalizer": 0.2819329869271759,
+      "effective_weight": 0.05755097795223504,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.027550501153746132,
+        "gpt-5.6-terra-xhigh": -0.008593196042784301,
+        "gpt-5.6-luna-xhigh": -0.46814585911633916,
+        "gpt-5.5-xhigh": -0.48780642147467007
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "degradation_rate",
+      "source": 0.0125,
+      "higher_is_better": false,
+      "coefficient": 3.298445477569707,
+      "prior_weight": 0.3996,
+      "spread": 0.01875,
+      "normalizer": 0.01875,
+      "effective_weight": 0.04497163515137958,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.0125,
+        "gpt-5.6-terra-xhigh": 0.0125,
+        "gpt-5.6-luna-xhigh": -0.024999999999999998,
+        "gpt-5.5-xhigh": 0.0125
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "invalid_pose_rate",
+      "source": 0.0,
+      "higher_is_better": false,
+      "coefficient": 0.19370564475047067,
+      "prior_weight": 0.4995,
+      "spread": 0.0,
+      "normalizer": 0.36343660932814587,
+      "effective_weight": 0.051191640299064076,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.0,
+        "gpt-5.6-terra-xhigh": 0.0,
+        "gpt-5.6-luna-xhigh": 0.0,
+        "gpt-5.5-xhigh": 0.0
+      }
+    },
+    {
+      "experiment": "synthetic_pose_refinement",
+      "method": "gotrack_compact",
+      "metric": "implausible_pose_jump_rate",
+      "source": 0.225,
+      "higher_is_better": false,
+      "coefficient": 0.6814697154606089,
+      "prior_weight": 0.29969999999999997,
+      "spread": 0.08561967745014382,
+      "normalizer": 0.08561967745014382,
+      "effective_weight": 0.04242757841655327,
+      "cohort_imp": {
+        "gpt-5.6-sol-xhigh": 0.225,
+        "gpt-5.6-terra-xhigh": 0.05000000000000002,
+        "gpt-5.6-luna-xhigh": 0.2125,
+        "gpt-5.5-xhigh": 0.225
+      }
+    }
+  ],
+  "mode": "innovate",
+  "pruned_cells": [],
+  "locked": true,
+  "locked_at": "2026-08-13T01:57:54.306293+00:00",
+  "locked_n_models": 4
+}
