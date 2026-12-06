@@ -1,0 +1,4 @@
+hidden test_missing rc=1
+hidden test_outside rc=1
+hidden test_unlisted rc=0
+run.sh rc=0 elapsed=4s

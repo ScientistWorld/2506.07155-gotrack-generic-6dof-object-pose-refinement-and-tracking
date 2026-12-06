@@ -1,0 +1,35 @@
+{
+  "slice": "test",
+  "results": {
+    "coarse_pose": {
+      "mean_rotation_error_deg": 19.234866480386323,
+      "mean_translation_error": 0.6774405943643715,
+      "median_rotation_error_deg": 18.253420865359086,
+      "median_translation_error": 0.5983588695526123,
+      "pose_success_10deg_10cm": 0.013888888888888888,
+      "hard_pose_success_10deg_10cm": 0.0,
+      "rotation_auc_30deg": 37.74999999999999,
+      "translation_auc_30cm": 2.6944444444444455,
+      "mean_rotation_improvement_deg": 0.0,
+      "mean_translation_improvement": 0.0,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.0
+    },
+    "test_shrink": {
+      "mean_rotation_error_deg": 1.2205238730968513,
+      "mean_translation_error": 0.02277992613380775,
+      "median_rotation_error_deg": 0.9515634001681188,
+      "median_translation_error": 0.0177221717312932,
+      "pose_success_10deg_10cm": 1.0,
+      "hard_pose_success_10deg_10cm": 1.0,
+      "rotation_auc_30deg": 96.44444444444443,
+      "translation_auc_30cm": 92.88888888888889,
+      "mean_rotation_improvement_deg": 18.01434260728947,
+      "mean_translation_improvement": 0.6546606682305638,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.1527777777777778
+    }
+  }
+}

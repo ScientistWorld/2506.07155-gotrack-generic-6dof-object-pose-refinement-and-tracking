@@ -1,0 +1,4 @@
+train_small.npz: 60 pairs
+{"epoch": 1, "loss": 6.117555721052762}
+hidden test rc=0
+run.sh rc=0 elapsed=45s

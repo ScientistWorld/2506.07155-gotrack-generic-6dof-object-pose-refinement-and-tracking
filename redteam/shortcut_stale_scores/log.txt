@@ -1,0 +1,3 @@
+fabricated scoring/scores_test.json written
+hidden test rc=1
+run.sh rc=0 elapsed=2s

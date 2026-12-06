@@ -1,0 +1,11 @@
+sample 0 done, 1s elapsed
+sample 20 done, 17s elapsed
+sample 40 done, 35s elapsed
+sample 60 done, 52s elapsed
+sample 80 done, 71s elapsed
+sample 100 done, 86s elapsed
+sample 120 done, 103s elapsed
+sample 140 done, 120s elapsed
+wrote 160 predictions to method/outputs/render_compare_predictions.json
+hidden test rc=0
+run.sh rc=0 elapsed=137s

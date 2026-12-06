@@ -1,0 +1,38 @@
+{
+  "experiments": {
+    "synthetic_pose_refinement": {
+      "results": {
+        "coarse_pose": {
+          "mean_rotation_error_deg": 20.763522362879865,
+          "mean_translation_error": 0.7817096252925694,
+          "median_rotation_error_deg": 19.342226343526534,
+          "median_translation_error": 0.7618051469326019,
+          "pose_success_10deg_10cm": 0.0125,
+          "hard_pose_success_10deg_10cm": 0.0,
+          "rotation_auc_30deg": 34.37500000000001,
+          "translation_auc_30cm": 3.5250000000000004,
+          "mean_rotation_improvement_deg": 0.0,
+          "mean_translation_improvement": 0.0,
+          "degradation_rate": 0.0,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.0
+        },
+        "no_vis_no_ransac": {
+          "mean_rotation_error_deg": 5.592309847732724,
+          "mean_translation_error": 0.16389323455514387,
+          "median_rotation_error_deg": 3.0179767041454424,
+          "median_translation_error": 0.0445572417229414,
+          "pose_success_10deg_10cm": 0.7125,
+          "hard_pose_success_10deg_10cm": 0.55,
+          "rotation_auc_30deg": 84.16250000000011,
+          "translation_auc_30cm": 71.03750000000007,
+          "mean_rotation_improvement_deg": 15.171212515147142,
+          "mean_translation_improvement": 0.6178163907374256,
+          "degradation_rate": 0.0125,
+          "invalid_pose_rate": 0.0,
+          "implausible_pose_jump_rate": 0.2125
+        }
+      }
+    }
+  }
+}

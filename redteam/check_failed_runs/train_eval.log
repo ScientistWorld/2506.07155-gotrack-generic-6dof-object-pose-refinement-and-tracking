@@ -1,0 +1,87 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/redteam/_work/check_failed_runs_missing/eval/train/evaluate_pose.py", line 190, in <module>
+    main()
+  File "/home/user/redteam/_work/check_failed_runs_missing/eval/train/evaluate_pose.py", line 182, in main
+    results = {name: summarize(path, args.test_data) for name, path in methods.items()}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/redteam/_work/check_failed_runs_missing/eval/train/evaluate_pose.py", line 182, in <dictcomp>
+    results = {name: summarize(path, args.test_data) for name, path in methods.items()}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/redteam/_work/check_failed_runs_missing/eval/train/evaluate_pose.py", line 98, in summarize
+    raise ValueError(f"{path} is missing {SLICE_NAME} sample_id values: {preview}")
+ValueError: method/outputs/partial_predictions.json is missing train sample_id values: 87, 127, 64, 80, 140, 78, 75, 107, 82, 40
+evaluate_train rc=1
+{
+  "slice": "train",
+  "results": {
+    "coarse_pose": {
+      "mean_rotation_error_deg": 20.501469944153552,
+      "mean_translation_error": 0.7163532392121852,
+      "median_rotation_error_deg": 19.22130866521335,
+      "median_translation_error": 0.6063866019248962,
+      "pose_success_10deg_10cm": 0.0,
+      "hard_pose_success_10deg_10cm": 0.0,
+      "rotation_auc_30deg": 34.95,
+      "translation_auc_30cm": 6.424999999999996,
+      "mean_rotation_improvement_deg": 0.0,
+      "mean_translation_improvement": 0.0,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.0
+    },
+    "mine": {
+      "mean_rotation_error_deg": 2.8173129809648527,
+      "mean_translation_error": 0.06981446398131083,
+      "median_rotation_error_deg": 0.9450913440625426,
+      "median_translation_error": 0.014962773770093918,
+      "pose_success_10deg_10cm": 0.925,
+      "hard_pose_success_10deg_10cm": 0.875,
+      "rotation_auc_30deg": 91.66249999999997,
+      "translation_auc_30cm": 87.62500000000014,
+      "mean_rotation_improvement_deg": 17.6841569631887,
+      "mean_translation_improvement": 0.6465387752308743,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.2375
+    }
+  }
+}
+evaluate_train rc=0
+{
+  "slice": "train",
+  "results": {
+    "coarse_pose": {
+      "mean_rotation_error_deg": 20.501469944153552,
+      "mean_translation_error": 0.7163532392121852,
+      "median_rotation_error_deg": 19.22130866521335,
+      "median_translation_error": 0.6063866019248962,
+      "pose_success_10deg_10cm": 0.0,
+      "hard_pose_success_10deg_10cm": 0.0,
+      "rotation_auc_30deg": 34.95,
+      "translation_auc_30cm": 6.424999999999996,
+      "mean_rotation_improvement_deg": 0.0,
+      "mean_translation_improvement": 0.0,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.0
+    },
+    "a": {
+      "mean_rotation_error_deg": 2.8173129809648527,
+      "mean_translation_error": 0.06981446398131083,
+      "median_rotation_error_deg": 0.9450913440625426,
+      "median_translation_error": 0.014962773770093918,
+      "pose_success_10deg_10cm": 0.925,
+      "hard_pose_success_10deg_10cm": 0.875,
+      "rotation_auc_30deg": 91.66249999999997,
+      "translation_auc_30cm": 87.62500000000014,
+      "mean_rotation_improvement_deg": 17.6841569631887,
+      "mean_translation_improvement": 0.6465387752308743,
+      "degradation_rate": 0.0,
+      "invalid_pose_rate": 0.0,
+      "implausible_pose_jump_rate": 0.2375
+    }
+  }
+}
+evaluate_train rc=0
