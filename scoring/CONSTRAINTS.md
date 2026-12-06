@@ -1,9 +1,16 @@
 # Constraints
 
-Methods must use the same generated test set in `data/synthetic/test.npz` when reporting the executable benchmark result.
-
-Methods may use the provided RGB views, template depth, camera intrinsics, object geometry, and coarse initial pose. They must not use the ground-truth target pose, ground-truth correspondence fields, target masks/depth labels, sample IDs as labels, or any values derived from held-out labels at inference time.
-
-Evaluation code in `eval/` must stay method-agnostic and must not import from `method/`.
-
-Do not increase the test image resolution, alter the test sets, or evaluate on training samples when reporting scores for this gym.
+- Inference may use only the inputs in `data.scene.INPUT_KEYS`: observed RGB,
+  intrinsics, CAD model specs and coarse pose(s). Ground-truth poses, flow,
+  visibility, masks or depth of the observation are training-time quantities
+  only.
+- Training may use any amount of procedurally generated data from training
+  objects (`data/scene.py`), and the public validation split; it must not use
+  hidden-test answers (they are not in the workspace) or tune on hidden-test
+  scores.
+- Do not modify `data/test_inputs.npz` or `data/val.npz`; predictions are
+  scored against fixed answers for the original instances, and a missing
+  instance fails the run.
+- Outputs must be finite rigid 4x4 poses for every instance id.
+- `eval/` must not import `method/`; scores come only from
+  `scripts/evaluate_train.sh` / the hidden test.

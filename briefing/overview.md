@@ -1,5 +1,14 @@
 # Overview
 
-GoTrack is a generic RGB-only 6DoF object pose refinement and tracking method for unseen rigid objects. Its central idea is to predict optical flow and visibility between a rendered CAD template and the observed image, then solve pose from the resulting 2D-3D correspondences with PnP-RANSAC.
+GoTrack (Nguyen et al., 2025) refines the 6DoF pose of unseen rigid objects from
+a single RGB image, a CAD model and a coarse pose, and scores its own estimates
+without a separate scoring network. The paper evaluates on the BOP benchmark
+(single- and multi-hypothesis refinement, Table 1) and on tracking datasets.
 
-The packaged benchmark reproduces this core mechanism on a procedural RGB-D pose-refinement task and compares it with a no-refinement coarse-pose baseline.
+This gym reproduces the pose-refinement part on a procedural unseen-object
+benchmark with a synthetic-to-real style appearance gap, clutter and
+occlusion, scaled to fit a single GPU:
+
+- `refinement`: refine one coarse pose (analogue of Table 1, single hypothesis).
+- `multi_hypothesis`: five coarse poses, one of which is roughly right; return
+  one pose (analogue of Table 1, 5 hypotheses).

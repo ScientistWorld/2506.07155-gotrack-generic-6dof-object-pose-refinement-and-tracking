@@ -1,25 +1,49 @@
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method and does not call method code. A valid method writes a JSON file containing one entry per sample with `sample_id` and a 4x4 `pred_pose` matrix. The default command scores the bundled reference artifact, and any method can pass its own prediction file and method name:
+A method writes one directory per variant, `method/outputs/<name>/`, holding
 
-```bash
-bash scripts/evaluate.sh path/to/predictions.json method_name
+- `predictions_val.json` for `data/val.npz` and
+- `predictions_test.json` for `data/test_inputs.npz`,
+
+each of the form
+
+```json
+{"refinement": {"0": [[r00, r01, r02, t0], [r10, r11, r12, t1], [r20, r21, r22, t2], [0, 0, 0, 1]], "1": ...},
+ "multi_hypothesis": {"0": [[...4x4...]], ...}}
 ```
 
-Pose errors are recomputed by `eval/` from the predicted pose and the held-out `data/synthetic/test.npz` ground truth.
+with one entry for every instance id of the split (string keys `"0"` ...
+`"N-1"`). Other keys are ignored; only the poses are read.
 
-Metrics:
+```bash
+bash scripts/evaluate_train.sh   # validation slice -> scoring/scores_train.json
+bash scripts/evaluate.sh         # same scorer      -> scoring/scores.json
+```
 
-- `pose_success_10deg_10cm`: fraction of samples with rotation error below 10 degrees and translation error below 0.10 model units.
-- `hard_pose_success_10deg_10cm`: the same success criterion on the harder half of samples, ranked by initial rotation error.
-- `rotation_auc_30deg`: recall AUC over rotation-error thresholds from 0 to 30 degrees.
-- `translation_auc_30cm`: recall AUC over translation-error thresholds from 0 to 0.30 model units.
-- `mean_rotation_error_deg`, `median_rotation_error_deg`, `mean_translation_error`, and `median_translation_error`: lower is better.
-- `mean_rotation_improvement_deg` and `mean_translation_improvement`: improvement over the coarse initial pose.
-- `degradation_rate`: fraction of samples where the predicted pose is meaningfully worse than the initial pose.
-- `invalid_pose_rate`: fraction of outputs that are not finite, camera-facing rigid 4x4 poses.
-- `implausible_pose_jump_rate`: fraction of outputs that move far from the supplied initial pose.
+The hidden test scores `predictions_test.json` of every directory in
+`method/outputs/` in the same way and writes `scoring/scores_test.json`.
 
-The reference baseline artifact is produced by `baseline/no_refinement.py`, which leaves the initial coarse pose unchanged.
+Rules applied by both scorers:
 
-The executable experiment in the current scored gym is `synthetic_pose_refinement`.
+- A run fails - and gets the worst value of every metric in every experiment -
+  if its file is missing or unreadable, any instance id is missing, or any pose
+  is not a finite rigid transform (orthonormal rotation with det +1, last row
+  `0 0 0 1`, object in front of the camera).
+- The `coarse_pose` row (the supplied coarse pose; hypothesis 0 for
+  multi-hypothesis) is computed by the scorer itself.
+
+Metrics (computed from model surface points of each object; no symmetry
+handling because every object is textured and asymmetric in appearance):
+
+- `ar_mspd`: recall of MSPD (maximum 2D projection distance of model points
+  between estimated and true pose) below 1, 2, ..., 10 px, averaged over the ten
+  thresholds, x100.
+- `ar_mssd`: recall of MSSD (maximum 3D distance of model points) below
+  0.05, 0.10, ..., 0.50 x object diameter, averaged, x100.
+- `ar`: mean of `ar_mspd` and `ar_mssd` (primary metric of both experiments).
+- `degradation_rate` (refinement only, constraint): fraction of instances whose
+  output is worse than the supplied coarse pose by more than 1 px MSPD or 5% of
+  the diameter MSSD.
+
+Baselines in `scoring/`: `coarse_pose` (no refinement) and `color_matching`
+(raw-colour template matching + PnP-RANSAC, `scripts/baseline.sh`).

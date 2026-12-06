@@ -1,9 +1,27 @@
 # Targets
 
-Primary target: improve `pose_success_10deg_10cm` on `synthetic_pose_refinement`.
+Both experiments are scored on the hidden test (`scoring/scores_test.json`);
+the validation slice (`scoring/scores_train.json`) uses the same metrics.
 
-Benefit metrics: `pose_success_10deg_10cm`, `hard_pose_success_10deg_10cm`, `rotation_auc_30deg`, `translation_auc_30cm`, and the improvement-over-initial-pose metrics.
+## refinement (weight 0.65)
 
-Constraint metrics: `degradation_rate`, `invalid_pose_rate`, and `implausible_pose_jump_rate` penalize methods that get high average accuracy by producing invalid poses, unstable jumps from the supplied initial pose, or regressions on many samples. Mean and median pose errors should improve together; a method should not rely on a small number of unusually easy cases.
+- Primary benefit: `ar` (mean of `ar_mspd` and `ar_mssd`) of the refined pose.
+- Benefit: `ar_mspd` (image-plane accuracy, the paper's AR_MSPD) and `ar_mssd`
+  (3D accuracy).
+- Constraint: `degradation_rate` - the refiner should not make the supplied
+  coarse pose worse. A method that gains accuracy on average by breaking many
+  instances pays here.
 
-The `paper_bop_single_foundpose_refinement` entry in `reference.json` records paper context. It is not currently an executable target in this compact gym; adding a real benchmark subset evaluation would make it a future higher-milestone target.
+## multi_hypothesis (weight 0.35)
+
+- Primary benefit: `ar` of the single pose returned from five coarse
+  hypotheses (one roughly right, four wrong, random order); `ar_mspd`,
+  `ar_mssd` as above. This measures whether a method can tell a good refined
+  pose from a bad one using the image.
+
+Validity constraint for both: every instance must receive a finite rigid pose;
+otherwise the whole run scores the worst value everywhere.
+
+Paper context (`_paper_reported` in `reference.json`, BOP scale, not targets):
+single-hypothesis refinement from FoundPose AR 37.2 -> 56.0 (AR_MSPD
+52.2 -> 66.4); five GigaPose hypotheses AR 60.6 vs 56.3 for one.

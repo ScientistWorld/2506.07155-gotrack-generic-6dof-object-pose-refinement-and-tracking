@@ -1,5 +1,12 @@
 # Direction
 
-Future work should improve model-based 6DoF pose refinement from an RGB observation, object geometry, camera intrinsics, and a coarse initial pose. Strong directions include improving robustness to poor initial poses, occlusion, ambiguous surface appearance, and unstable predictions across difficult samples.
+Improve model-based pose refinement of unseen objects under an appearance gap,
+clutter and occlusion: better dense correspondences between CAD templates and
+real-looking crops, better visibility/occlusion reasoning, more robust pose
+fitting, better use of iterations, and better confidence estimates for choosing
+among several refined hypotheses. More or better training data and larger
+models are legitimate. Keep the refined pose at least as good as the coarse
+pose where the image gives no evidence (see `degradation_rate`).
 
-Do not use object-specific memorization, test-time access to ground-truth poses, or changes to the held-out benchmark data. Improvements should remain within the rigid-object pose-refinement problem rather than changing the task definition.
+Not improvements: anything that reads or reconstructs the hidden answers,
+changes the test inputs, or outputs non-rigid / partial predictions.
