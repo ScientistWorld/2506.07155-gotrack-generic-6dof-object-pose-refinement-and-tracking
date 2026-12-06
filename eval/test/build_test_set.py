@@ -23,7 +23,7 @@ from data import scene
 SECRET_SEED = [3921403875, 2702264330, 2453638975, 3102605867]
 TEST_OBJECTS = 100
 TEST_REFINE = 500
-TEST_MULTI = 200
+TEST_MULTI = 1000
 
 ANSWER_KEYS = ("K", "ref_gt_pose", "ref_init_pose", "ref_object", "ref_occlusion",
                "mh_gt_pose", "mh_init_poses", "mh_object", "mh_occlusion",

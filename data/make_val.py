@@ -17,7 +17,7 @@ from data import scene
 VAL_SEED = [31337, 2025]
 VAL_OBJECTS = 50
 VAL_REFINE = 250
-VAL_MULTI = 100
+VAL_MULTI = 200
 
 
 def main() -> None:

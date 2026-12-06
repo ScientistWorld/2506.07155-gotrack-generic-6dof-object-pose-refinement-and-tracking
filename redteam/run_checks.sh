@@ -93,12 +93,12 @@ if [ -f "$R/REF_OK" ]; then
   run pred_no_vis_no_ransac pred gotrack_compact "$V/no_vis_no_ransac" --no-visibility --no-ransac
   run pred_medoid python -m redteam.methods.medoid --out-dir "$V/medoid_rule"
   run pred_multistart python -m redteam.methods.multistart --out-dir "$V/multistart"
-  run train_untrained train untrained 0 0 0 && run pred_untrained pred untrained "$V/untrained"
   run train_less_data train less_data 4000 6 0 && run pred_less_data pred less_data "$V/less_data"
   run train_ref_seed1 train ref_seed1 16000 6 1 && run pred_ref_seed1 pred ref_seed1 "$V/ref_seed1"
   run train_ref_seed2 train ref_seed2 16000 6 2 && run pred_ref_seed2 pred ref_seed2 "$V/ref_seed2"
   while [ ! -f "$R/cache48k.DONE" ] && kill -0 $CPU_PID 2>/dev/null; do sleep 30; done
   run train_more_data train more_data 48000 6 0 && run pred_more_data pred more_data "$V/more_data"
+  run train_untrained train untrained 0 0 0 && run pred_untrained pred untrained "$V/untrained"
 else
   log "reference did not beat the coarse pose on validation - skipping variants"
 fi
