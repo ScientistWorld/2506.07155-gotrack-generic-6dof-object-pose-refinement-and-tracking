@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: core_claim
-notes: "Smoke test of the hardened gym: build splits, time generator, short training, all evaluator paths"
+notes: "Hardening verification: rebuild splits, train reference + variants (seeds, more/less data, untrained, 1-iter, no-vis/no-ransac, multistart), colour baseline, render-compare brute force, shortcuts through evaluate_test.sh in sandboxes, final scores"

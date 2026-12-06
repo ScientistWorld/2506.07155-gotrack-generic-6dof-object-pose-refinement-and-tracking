@@ -1,36 +1,43 @@
 {
   "experiments": {
-    "synthetic_pose_refinement": {
+    "refinement": {
       "results": {
         "coarse_pose": {
-          "mean_rotation_error_deg": 20.63249615351671,
-          "mean_translation_error": 0.7490314322523772,
-          "median_rotation_error_deg": 19.339910458739944,
-          "median_translation_error": 0.7072250545024872,
-          "pose_success_10deg_10cm": 0.00625,
-          "hard_pose_success_10deg_10cm": 0.0,
-          "rotation_auc_30deg": 34.6625,
-          "translation_auc_30cm": 4.9750000000000005,
-          "mean_rotation_improvement_deg": 0.0,
-          "mean_translation_improvement": 0.0,
-          "degradation_rate": 0.0,
-          "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.0
+          "ar": 44.16,
+          "ar_mspd": 30.360000000000003,
+          "ar_mssd": 57.95999999999999,
+          "degradation_rate": 0.0
+        },
+        "color_matching": {
+          "ar": 3.6399999999999997,
+          "ar_mspd": 3.2799999999999994,
+          "ar_mssd": 4.0,
+          "degradation_rate": 0.96
         },
         "gotrack_compact": {
-          "mean_rotation_error_deg": 3.144446563055261,
-          "mean_translation_error": 0.09249528291256866,
-          "median_rotation_error_deg": 1.0166378268574727,
-          "median_translation_error": 0.01856284122914076,
-          "pose_success_10deg_10cm": 0.90625,
-          "hard_pose_success_10deg_10cm": 0.825,
-          "rotation_auc_30deg": 91.30625,
-          "translation_auc_30cm": 86.2,
-          "mean_rotation_improvement_deg": 17.488049590461447,
-          "mean_translation_improvement": 0.6565361493398086,
-          "degradation_rate": 0.00625,
-          "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.23125
+          "ar": 82.66,
+          "ar_mspd": 83.8,
+          "ar_mssd": 81.52000000000001,
+          "degradation_rate": 0.136
+        }
+      }
+    },
+    "multi_hypothesis": {
+      "results": {
+        "coarse_pose": {
+          "ar": 16.65,
+          "ar_mspd": 10.100000000000001,
+          "ar_mssd": 23.199999999999996
+        },
+        "color_matching": {
+          "ar": 8.6,
+          "ar_mspd": 8.5,
+          "ar_mssd": 8.7
+        },
+        "gotrack_compact": {
+          "ar": 81.5,
+          "ar_mspd": 81.7,
+          "ar_mssd": 81.30000000000001
         }
       }
     }
