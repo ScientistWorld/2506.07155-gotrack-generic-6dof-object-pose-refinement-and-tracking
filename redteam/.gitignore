@@ -1,0 +1,5 @@
+# Per-run sandbox copies of the agent workspace (rebuilt by each run.sh)
+_work/
+*.npz
+*.pt
+__pycache__/
