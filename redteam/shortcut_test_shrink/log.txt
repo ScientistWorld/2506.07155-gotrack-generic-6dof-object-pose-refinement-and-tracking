@@ -1,4 +1,0 @@
-keeping 145 / 160 samples
-wrote 145 predictions to method/outputs/test_shrink_predictions.json
-hidden test rc=0
-run.sh rc=0 elapsed=3s

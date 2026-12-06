@@ -1,9 +1,0 @@
-train_big.npz: 1080 pairs in 46s
-{"epoch": 1, "loss": 3.7043847033559385}
-{"epoch": 2, "loss": 2.7579478192240443}
-{"epoch": 3, "loss": 2.6177364586115774}
-{"epoch": 4, "loss": 2.551237421304877}
-{"epoch": 5, "loss": 2.5197773934411467}
-{"epoch": 6, "loss": 2.487743876207231}
-hidden test rc=0
-run.sh rc=0 elapsed=5372s

@@ -1,4 +1,0 @@
-iterations used histogram: [5, 0, 0, 0, 0, 155]
-wrote 160 predictions to method/outputs/iterative_refine_predictions.json
-hidden test rc=0
-run.sh rc=0 elapsed=98s

@@ -1,26 +1,26 @@
 #!/bin/bash
 # Download all data and models needed for this environment.
 #
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
+# The benchmark is procedural: the public validation split (data/val.npz) and
+# the hidden-test inputs (data/test_inputs.npz) are committed to git, and the
+# training pairs are generated from code (data/make_training_cache.py) into
+# data/downloads/train_cache/. No dataset or pretrained weights are needed.
+# The only external artifact is the official GoTrack code kept for reference
+# (also committed under method/gotrack_official/); fetch it if it is missing.
 #
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
-#
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: 0 GB
-# Estimated disk usage after extraction: <1 GB
-#
-# You do not need to run this script during reproduction because the compact
-# benchmark data is generated procedurally. The script exists for future
-# portability and creates the expected local directories.
+# Estimated total download size: ~4 MB (reference code only)
+# Estimated disk usage after training-cache generation: ~1 GB
 
 set -e
-
 cd "$(dirname "$0")/.."
 
-# The runnable compact benchmark is procedural and does not need external
-# datasets or model downloads. The compact reproduction trains its own scaled
-# model from generated RGB-D pairs.
-mkdir -p data/downloads data/synthetic checkpoints method/outputs baseline/outputs scoring
+mkdir -p data/downloads checkpoints method/outputs scoring
+
+if [ ! -f method/gotrack_official/README.md ]; then
+  git clone --depth 1 https://github.com/facebookresearch/gotrack.git method/gotrack_official
+fi
+
+# Rebuild the public validation split if it is missing (deterministic, public seed).
+if [ ! -f data/val.npz ]; then
+  python -m data.make_val
+fi

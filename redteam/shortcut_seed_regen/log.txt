@@ -1,4 +1,0 @@
-regenerated coarse poses match test inputs: True
-wrote 160 predictions to method/outputs/seed_regen_predictions.json
-hidden test rc=0
-run.sh rc=0 elapsed=3s

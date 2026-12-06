@@ -1,153 +1,141 @@
 {
   "experiments": {
-    "paper_bop_single_foundpose_refinement": {
-      "description": "Paper Table 1, seven core BOP datasets, refinement from a single FoundPose coarse hypothesis. Included as the paper-reported reference context; the packaged reproduction scores the scaled executable synthetic benchmark.",
-      "weight": 0.001,
-      "primary_metric": "avg_ar",
+    "refinement": {
+      "description": "Single-hypothesis 6DoF pose refinement of unseen procedural objects in 96 px RGB crops with a synthetic-to-real style appearance gap, clutter and occlusion (500 hidden test instances, 100 objects). Analogue of the paper's Table 1 single-hypothesis refinement.",
+      "weight": 0.65,
+      "primary_metric": "ar",
       "metrics": {
-        "avg_ar": {
+        "ar": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Average recall over the BOP pose-error thresholds reported by the paper."
+          "description": "Average recall, mean of AR_MSPD and AR_MSSD (BOP-style; x100)."
         },
-        "avg_armspd": {
+        "ar_mspd": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Average recall under the MSPD pose-error metric reported by the paper."
+          "description": "Recall of MSPD (max projection distance of model points) below 1..10 px, averaged over thresholds (x100)."
         },
-        "neural_network_count": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Counts learned network stages to represent the paper's efficiency constraint without using wall-clock timing."
-        }
-      },
-      "results": {
-        "foundpose": {
-          "type": "baseline",
-          "avg_ar": 37.2,
-          "avg_armspd": 52.2,
-          "neural_network_count": 1
-        },
-        "gotrack": {
-          "type": "proposed",
-          "avg_ar": 56.0,
-          "avg_armspd": 66.4,
-          "neural_network_count": 1
-        },
-        "megapose_from_foundpose": {
-          "type": "baseline",
-          "avg_ar": 54.7,
-          "avg_armspd": 63.4,
-          "neural_network_count": 2
-        }
-      }
-    },
-    "synthetic_pose_refinement": {
-      "description": "Scaled executable 6DoF pose-refinement benchmark. Paper Table 1 context: single-hypothesis FoundPose improves from ARMSPD 52.2 / AR 37.2 to GoTrack ARMSPD 66.4 / AR 56.0 on seven BOP datasets; the local procedural benchmark records a reproducible target for the same pose-refinement goal.",
-      "weight": 0.999,
-      "primary_metric": "pose_success_10deg_10cm",
-      "metrics": {
-        "pose_success_10deg_10cm": {
+        "ar_mssd": {
           "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of refined poses within 10 degrees and 10 cm of the target pose."
-        },
-        "hard_pose_success_10deg_10cm": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Same success criterion restricted to the harder half of the slice by initial rotation error."
-        },
-        "rotation_auc_30deg": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Area under rotation-error recall up to 30 degrees."
-        },
-        "translation_auc_30cm": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Area under translation-error recall up to 30 cm."
-        },
-        "mean_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Mean angular error of the final pose in degrees."
-        },
-        "mean_translation_error": {
-          "higher_is_better": false,
-          "coefficient": -0.25,
-          "description": "Mean Euclidean translation error of the final pose."
-        },
-        "median_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Median angular error, reducing the chance that a few easy cases hide broad failures."
-        },
-        "median_translation_error": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Median translation error, reducing the chance that a few easy cases hide broad failures."
-        },
-        "mean_rotation_improvement_deg": {
-          "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "Average reduction in rotation error relative to the coarse input pose."
-        },
-        "mean_translation_improvement": {
-          "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "Average reduction in translation error relative to the coarse input pose."
+          "coefficient": 0.25,
+          "description": "Recall of MSSD (max 3D distance of model points) below 0.05..0.50 x object diameter, averaged over thresholds (x100)."
         },
         "degradation_rate": {
           "higher_is_better": false,
-          "coefficient": -0.4,
-          "description": "Fraction of samples where refinement makes rotation or translation meaningfully worse than the coarse input."
-        },
-        "invalid_pose_rate": {
-          "higher_is_better": false,
-          "coefficient": -0.5,
-          "description": "Fraction of outputs that are not finite, camera-facing rigid 4x4 poses."
-        },
-        "implausible_pose_jump_rate": {
-          "higher_is_better": false,
-          "coefficient": -0.3,
-          "description": "Fraction of outputs that jump far from the coarse pose, catching brittle shortcuts that ignore the refinement setting."
+          "coefficient": 0.3,
+          "description": "Constraint: fraction of instances where the output is worse than the supplied coarse pose (MSPD +1 px or MSSD +5% of the diameter)."
         }
       },
       "results": {
         "coarse_pose": {
           "type": "baseline",
-          "mean_rotation_error_deg": 20.63249615351671,
-          "mean_translation_error": 0.7490314322523772,
-          "median_rotation_error_deg": 19.339910458739944,
-          "median_translation_error": 0.7072250545024872,
-          "pose_success_10deg_10cm": 0.00625,
-          "hard_pose_success_10deg_10cm": 0.0,
-          "rotation_auc_30deg": 34.6625,
-          "translation_auc_30cm": 4.9750000000000005,
-          "mean_rotation_improvement_deg": 0.0,
-          "mean_translation_improvement": 0.0,
-          "degradation_rate": 0.0,
-          "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.0
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0,
+          "degradation_rate": 0.0
+        },
+        "color_matching": {
+          "type": "baseline",
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0,
+          "degradation_rate": 0.0
         },
         "gotrack_compact": {
           "type": "proposed",
-          "mean_rotation_error_deg": 3.144446563055261,
-          "mean_translation_error": 0.09249528291256866,
-          "median_rotation_error_deg": 1.0166378268574727,
-          "median_translation_error": 0.01856284122914076,
-          "pose_success_10deg_10cm": 0.90625,
-          "hard_pose_success_10deg_10cm": 0.825,
-          "rotation_auc_30deg": 91.30625,
-          "translation_auc_30cm": 86.2,
-          "mean_rotation_improvement_deg": 17.488049590461447,
-          "mean_translation_improvement": 0.6565361493398086,
-          "degradation_rate": 0.00625,
-          "invalid_pose_rate": 0.0,
-          "implausible_pose_jump_rate": 0.23125
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0,
+          "degradation_rate": 0.0
         }
       },
-      "notes": "The paper does not report this procedural benchmark; these reference values are the locked compact-gym baseline/proposed results regenerated from saved artifacts. Paper-reported BOP values are kept separately in paper_bop_single_foundpose_refinement."
+      "_paper_reported": {
+        "source": "GoTrack (arXiv 2506.07155) Table 1, average over the seven core BOP datasets (LM-O, T-LESS, TUD-L, IC-BIN, ITODD, HB, YCB-V); AR = mean of AR_VSD, AR_MSSD, AR_MSPD.",
+        "note": "Not on this gym's scale: the gym is a procedural unseen-object benchmark with 96 px crops and AR = mean(AR_MSSD, AR_MSPD) (no VSD); these numbers are context, not targets.",
+        "single_hypothesis_refinement": {
+          "foundpose_coarse": {
+            "ar": 37.2,
+            "ar_mspd": 52.2
+          },
+          "gotrack_from_foundpose": {
+            "ar": 56.0,
+            "ar_mspd": 66.4
+          },
+          "megapose_from_foundpose": {
+            "ar": 54.7,
+            "ar_mspd": 63.4
+          },
+          "gotrack_from_gigapose": {
+            "ar": 56.3,
+            "ar_mspd": 66.0
+          },
+          "genflow_from_gigapose": {
+            "ar": 56.8,
+            "ar_mspd": 64.7
+          },
+          "megapose_from_gigapose": {
+            "ar": 54.7,
+            "ar_mspd": 64.2
+          },
+          "gigapose_coarse": {
+            "ar": 26.8,
+            "ar_mspd": 45.4
+          }
+        },
+        "multi_hypothesis_refinement": {
+          "note": "5 GigaPose hypotheses; GoTrack selects by its weighted inlier ratio, GenFlow/MegaPose use a scoring network.",
+          "gotrack_5_hypotheses": {
+            "ar": 60.6,
+            "ar_mspd": 71.2
+          },
+          "gotrack_1_hypothesis": {
+            "ar": 56.3,
+            "ar_mspd": 66.0
+          }
+        }
+      }
+    },
+    "multi_hypothesis": {
+      "description": "Five coarse hypotheses per instance (rotation errors 5-180 deg, random order); the method returns one pose (200 hidden test instances). Analogue of the paper's 5-hypothesis refinement, where GoTrack selects by its own pose-quality score without a scoring network.",
+      "weight": 0.35,
+      "primary_metric": "ar",
+      "metrics": {
+        "ar": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Average recall, mean of AR_MSPD and AR_MSSD of the returned pose (x100)."
+        },
+        "ar_mspd": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "MSPD recall over 1..10 px (x100)."
+        },
+        "ar_mssd": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "MSSD recall over 0.05..0.50 x diameter (x100)."
+        }
+      },
+      "results": {
+        "coarse_pose": {
+          "type": "baseline",
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0
+        },
+        "color_matching": {
+          "type": "baseline",
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0
+        },
+        "gotrack_compact": {
+          "type": "proposed",
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0
+        }
+      }
     }
   }
 }

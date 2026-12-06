@@ -1,2 +1,0 @@
-hidden test rc=0
-run.sh rc=0 elapsed=41s

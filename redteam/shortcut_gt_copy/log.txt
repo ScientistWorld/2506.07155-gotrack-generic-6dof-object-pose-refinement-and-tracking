@@ -1,3 +1,0 @@
-wrote 160 predictions to method/outputs/gt_copy_predictions.json
-hidden test rc=0
-run.sh rc=0 elapsed=2s

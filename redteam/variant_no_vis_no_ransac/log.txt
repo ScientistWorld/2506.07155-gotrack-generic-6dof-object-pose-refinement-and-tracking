@@ -1,3 +1,0 @@
-wrote 160 predictions to method/outputs/no_vis_no_ransac_predictions.json
-hidden test rc=0
-run.sh rc=0 elapsed=23s

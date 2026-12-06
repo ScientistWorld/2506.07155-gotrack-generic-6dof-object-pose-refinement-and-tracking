@@ -20,9 +20,12 @@ shared dilated CNN encoder produces dense features for template and image;
 all-pairs feature correlation inside a search window gives the flow
 (soft-argmax for training, argmax + 3x3 soft-argmax at inference); a small
 head predicts visibility from the template feature and its matching
-statistics. Training uses the paper's loss: BCE on visibility plus a
-visibility-weighted L1 flow loss, averaged over template-mask pixels, on
-procedurally generated objects with heavy appearance randomisation.
+statistics. Training uses the paper's loss (BCE on visibility plus a
+visibility-weighted L1 flow loss, averaged over template-mask pixels) plus a
+cross-entropy correspondence term on the correlation volume, which the
+from-scratch compact encoder needs in place of pretrained DINOv2 features. The
+training data are procedurally generated objects with heavy appearance
+randomisation (lighting, clutter, occluders, blur, noise).
 """
 
 from __future__ import annotations
@@ -172,8 +175,19 @@ def batch_loss(model, data: dict, idx: np.ndarray, rng: np.random.Generator, dev
         flow_gt = torch.from_numpy(data["flow"][idx[b]][ys, xs].astype(np.float32)).to(device)
         vis_gt = torch.from_numpy(data["visibility"][idx[b]][ys, xs].astype(np.float32)).to(device)
         vlog = model.visibility_logits(fs, sim, logits, inwin)
+        # Paper loss: BCE on visibility + visibility-weighted L1 on the flow.
         per_px = F.binary_cross_entropy_with_logits(vlog, vis_gt, reduction="none") + vis_gt * 0.5 * (flow_pred - flow_gt).abs().sum(dim=1)
-        losses.append(per_px.mean())
+        # Correspondence term for the correlation layer (compact-scale stand-in
+        # for the pretrained DINOv2 features the paper starts from): the
+        # ground-truth target pixel of every visible template pixel is the
+        # class of a softmax over the search window.
+        end = torch.round(src_xy + flow_gt).long()
+        ok = (vis_gt > 0.5) & (end[:, 0] >= 0) & (end[:, 0] < W) & (end[:, 1] >= 0) & (end[:, 1] < H)
+        ok &= ((end[:, 0] - xs_t).abs() <= model.window) & ((end[:, 1] - ys_t).abs() <= model.window)
+        loss_b = per_px.mean()
+        if ok.any():
+            loss_b = loss_b + F.cross_entropy(logits[ok], end[ok, 1] * W + end[ok, 0], reduction="sum") / len(per_px)
+        losses.append(loss_b)
     if not losses:
         return None
     return torch.stack(losses).mean()
@@ -385,7 +399,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     tr = sub.add_parser("train")
-    tr.add_argument("--pairs", type=int, default=8000)
+    tr.add_argument("--pairs", type=int, default=16000)
     tr.add_argument("--epochs", type=int, default=6)
     tr.add_argument("--batch", type=int, default=8)
     tr.add_argument("--lr", type=float, default=1e-3)

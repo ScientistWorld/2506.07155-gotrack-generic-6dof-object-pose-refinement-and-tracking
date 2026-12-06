@@ -399,6 +399,23 @@ def render_background(rng: np.random.Generator, S: int, distractor: Optional[Pre
     return img
 
 
+def _shadowed(o: PreparedObject, p: np.ndarray, n_obj: np.ndarray, light_obj: np.ndarray) -> np.ndarray:
+    """Self-shadowing: is the segment from surface point p (object frame) to the
+    light position blocked by any box of the union?"""
+    origin = p + 1e-4 * n_obj
+    d = light_obj[None, :] - origin
+    d_safe = np.where(np.abs(d) < 1e-12, 1e-12, d)
+    inv = 1.0 / d_safe
+    blocked = np.zeros(p.shape[0], dtype=bool)
+    for b in range(o.box_lo.shape[0]):
+        t1 = (o.box_lo[b][None, :] - origin) * inv
+        t2 = (o.box_hi[b][None, :] - origin) * inv
+        tmin = np.minimum(t1, t2).max(axis=1)
+        tmax = np.maximum(t1, t2).min(axis=1)
+        blocked |= (tmax >= np.maximum(tmin, 1e-6)) & (tmin < 1.0) & (tmax > 1e-6)
+    return blocked
+
+
 @dataclass
 class Observation:
     rgb: np.ndarray  # (S,S,3) uint8
@@ -415,7 +432,7 @@ def render_observation(
     rng: np.random.Generator,
     size: int = IMAGE_SIZE,
     distractor=None,
-    occluder_prob: float = 0.55,
+    occluder_prob: float = 0.7,
 ) -> Observation:
     o = _as_prepared(obj)
     dis = _as_prepared(distractor) if distractor is not None else None
@@ -432,19 +449,30 @@ def render_observation(
         gamma = rng.uniform(0.8, 1.25)
         alb = np.clip(alb * gains[None, :], 0.0, 1.0) ** gamma
         R = np.asarray(T[:3, :3])
+        t = np.asarray(T[:3, 3])
         n_cam = rc2["normal"][m2] @ R.T
-        l = np.array([rng.normal(0, 0.6), rng.normal(0, 0.6), -rng.uniform(0.4, 1.0)])
-        l /= np.linalg.norm(l)
+        X = p @ R.T + t[None, :]  # camera-frame surface points
+        # Point light on the camera side at a finite distance: direction and
+        # intensity vary across the object (1/d^2 fall-off).
+        ldir = np.array([rng.normal(0, 0.6), rng.normal(0, 0.6), -rng.uniform(0.4, 1.0)])
+        ldir /= np.linalg.norm(ldir)
+        ldist = rng.uniform(1.5, 4.0)
+        L = t + ldir * ldist
+        to_l = L[None, :] - X
+        dl = np.linalg.norm(to_l, axis=1, keepdims=True)
+        l = to_l / dl
+        falloff = (ldist / dl[:, 0]) ** 2
         v = -rc2["rays"][m2]
         v /= np.linalg.norm(v, axis=1, keepdims=True)
-        h = l[None, :] + v
+        h = l + v
         h /= np.linalg.norm(h, axis=1, keepdims=True)
-        diff = np.clip(n_cam @ l, 0.0, 1.0)
-        ambient = rng.uniform(0.25, 0.65)
+        lit = ~_shadowed(o, p, rc2["normal"][m2], (L - t) @ R)
+        diff = np.clip(np.sum(n_cam * l, axis=1), 0.0, 1.0) * falloff * lit
+        ambient = rng.uniform(0.2, 0.6)
         strength = rng.uniform(0.9, 1.3)
         ks = rng.uniform(0.0, 0.35)
         shin = rng.uniform(8.0, 64.0)
-        spec = ks * np.clip(np.sum(n_cam * h, axis=1), 0.0, 1.0) ** shin
+        spec = ks * np.clip(np.sum(n_cam * h, axis=1), 0.0, 1.0) ** shin * lit
         col = alb * (ambient + (1 - ambient) * strength * diff)[:, None] + spec[:, None]
         img[m2] = col
 
@@ -453,9 +481,9 @@ def render_observation(
         ys, xs = np.nonzero(m2)
         x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
         ext = max(x1 - x0, y1 - y0)
-        for _ in range(1 if rng.uniform() < 0.7 else 2):
+        for _ in range(int(rng.choice([1, 2, 3], p=[0.6, 0.3, 0.1]))):
             center = np.array([rng.uniform(x0, x1), rng.uniform(y0, y1)])
-            m = _shape_mask(rng, S2, center, rng.uniform(0.15, 0.4) * ext)
+            m = _shape_mask(rng, S2, center, rng.uniform(0.18, 0.45) * ext)
             if m.any():
                 img[m] = _shape_fill(rng, S2, m, dis)
                 occ2 |= m
