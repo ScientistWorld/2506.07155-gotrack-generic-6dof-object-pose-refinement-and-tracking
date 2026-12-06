@@ -1,4 +1,4 @@
 #!/bin/bash
-# Red-team audit job (temporary; restored from git after the audit).
+# Temporary: smoke test of the redesigned gym (restored to reproduce.sh afterwards).
 cd "$(dirname "$0")/.."
-bash redteam/run_all.sh
+bash redteam/smoke.sh

@@ -230,3 +230,8 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# Committed benchmark splits (exceptions to *.npz above)
+!data/val.npz
+!data/test_inputs.npz
+!eval/test/answers.npz

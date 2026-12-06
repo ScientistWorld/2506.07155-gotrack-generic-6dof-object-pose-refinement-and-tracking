@@ -1,544 +1,410 @@
-"""Compact GoTrack-style flow refinement.
+"""Compact GoTrack pose refiner (scaled reproduction of the paper's Sec. 3.1).
 
-This scaled implementation preserves the paper's core computation: predict
-template-to-frame flow and visibility, lift visible template pixels through
-depth to 2D-3D correspondences, and fit a 6DoF pose with PnP-RANSAC.
+One refinement iteration:
+  1. render an RGB-D template of the CAD model at the current pose estimate
+     (online rendering, gray background, fixed lighting),
+  2. a network predicts template->image optical flow and, for every template
+     pixel, the likelihood that it is visible in the image,
+  3. template pixels with visibility above tau_v are lifted to 3D object points
+     through the template depth and intrinsics (2D-3D correspondences, weighted
+     by visibility),
+  4. EPnP inside RANSAC, then Levenberg-Marquardt on the inliers,
+  5. pose quality q = sum of weights of inlier correspondences / sum of all
+     weights (no scoring network).
+The paper's pose-refinement setting runs 5 iterations. With several coarse
+hypotheses, every hypothesis is refined and the one with the highest q is
+returned.
+
+Network (scaled stand-in for frozen DINOv2 + CroCo decoder + DPT head): a
+shared dilated CNN encoder produces dense features for template and image;
+all-pairs feature correlation inside a search window gives the flow
+(soft-argmax for training, argmax + 3x3 soft-argmax at inference); a small
+head predicts visibility from the template feature and its matching
+statistics. Training uses the paper's loss: BCE on visibility plus a
+visibility-weighted L1 flow loss, averaged over template-mask pixels, on
+procedurally generated objects with heavy appearance randomisation.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
+import time
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Optional
 
 import cv2
 import numpy as np
 import torch
-from torch import nn
+import torch.nn as nn
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset
 
-from data.synthetic_pose import CuboidRenderer, RenderConfig, save_npz_dataset
+from data import scene
+
+TAU_V = 0.3  # visibility threshold (paper)
+TAU_R = 2.0  # RANSAC re-projection threshold in px (official GoTrack default)
+RANSAC_ITERS = 400  # paper
+RANSAC_CONF = 0.999
+N_ITERS = 5  # paper's pose-refinement setting
+WINDOW = 24  # flow search radius (px) on 96 px crops
+MIN_CORR = 6
+
+SPLITS = {"val": Path("data/val.npz"), "test": Path("data/test_inputs.npz")}
 
 
-class PairDataset(Dataset):
-    def __init__(self, path: Path):
-        self.data = np.load(path)
+def set_determinism(seed: int) -> None:
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
-    def __len__(self) -> int:
-        return int(self.data["target_rgb"].shape[0])
 
-    def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
-        x = np.concatenate(
-            [
-                self.data["template_rgb"][idx].transpose(2, 0, 1),
-                self.data["target_rgb"][idx].transpose(2, 0, 1),
-                self.data["template_depth"][idx][None] / 3.5,
-                self.data["template_mask"][idx][None],
-            ],
-            axis=0,
-        ).astype(np.float32)
-        return {
-            "x": torch.from_numpy(x),
-            "flow": torch.from_numpy(self.data["flow"][idx].transpose(2, 0, 1).astype(np.float32)),
-            "visibility": torch.from_numpy(self.data["visibility"][idx][None].astype(np.float32)),
-            "mask": torch.from_numpy(self.data["template_mask"][idx][None].astype(np.float32)),
-        }
+def pick_device(force_cpu: bool = False) -> torch.device:
+    return torch.device("cuda" if torch.cuda.is_available() and not force_cpu else "cpu")
 
+
+# ----------------------------------------------------------------------------
+# Network
+# ----------------------------------------------------------------------------
 
 class FlowVisibilityNet(nn.Module):
-    def __init__(self, in_channels: int = 8, width: int = 40):
+    def __init__(self, width: int = 64, feat_dim: int = 32, window: int = WINDOW):
         super().__init__()
-        self.enc = nn.Sequential(
-            nn.Conv2d(in_channels, width, 3, padding=1), nn.ReLU(inplace=True),
-            nn.Conv2d(width, width, 3, padding=1), nn.ReLU(inplace=True),
-            nn.MaxPool2d(2),
-            nn.Conv2d(width, width * 2, 3, padding=1), nn.ReLU(inplace=True),
-            nn.Conv2d(width * 2, width * 2, 3, padding=1), nn.ReLU(inplace=True),
-            nn.MaxPool2d(2),
-            nn.Conv2d(width * 2, width * 4, 3, padding=1), nn.ReLU(inplace=True),
-        )
-        self.dec = nn.Sequential(
-            nn.Upsample(scale_factor=2, mode="bilinear", align_corners=False),
-            nn.Conv2d(width * 4, width * 2, 3, padding=1), nn.ReLU(inplace=True),
-            nn.Upsample(scale_factor=2, mode="bilinear", align_corners=False),
-            nn.Conv2d(width * 2, width, 3, padding=1), nn.ReLU(inplace=True),
-            nn.Conv2d(width, 3, 1),
-        )
-
-    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        y = self.dec(self.enc(x))
-        return y[:, :2], y[:, 2:3]
-
-
-class LearnedCorrelationFlowNet(nn.Module):
-    """Scaled learned template-to-crop correspondence network.
-
-    The paper uses frozen DINOv2 features, a CroCoV2-style transformer decoder,
-    and DPT heads for flow and visibility.  This compact reproduction keeps the
-    same computation at smaller scale: a shared learned image encoder produces
-    dense template/crop features, all-pairs feature correlation chooses target
-    correspondences, and a learned head predicts template-pixel visibility.
-    """
-
-    def __init__(self, feature_dim: int = 16, width: int = 32, temperature: float = 0.035):
-        super().__init__()
-        self.temperature = temperature
-        self.feature_dim = feature_dim
         self.width = width
-        self.encoder = nn.Sequential(
-            nn.Conv2d(6, width, 1),
-            nn.ReLU(inplace=True),
-            nn.Conv2d(width, width, 3, padding=1),
-            nn.ReLU(inplace=True),
-            nn.Conv2d(width, feature_dim, 1),
-        )
-        self.visibility_head = nn.Sequential(
-            nn.Linear(feature_dim + 2, width),
-            nn.ReLU(inplace=True),
-            nn.Linear(width, 1),
-        )
-        with torch.no_grad():
-            first = self.encoder[0]
-            middle = self.encoder[2]
-            last = self.encoder[4]
-            assert isinstance(first, nn.Conv2d)
-            assert isinstance(middle, nn.Conv2d)
-            assert isinstance(last, nn.Conv2d)
-            first.weight.zero_()
-            first.bias.zero_()
-            for c in range(3):
-                first.weight[c, c, 0, 0] = 1.0
-            middle.weight.zero_()
-            middle.bias.zero_()
-            for c in range(width):
-                middle.weight[c, c, 1, 1] = 1.0
-            last.weight.zero_()
-            last.bias.zero_()
-            for c in range(min(3, feature_dim)):
-                last.weight[c, c, 0, 0] = 3.0
-            vis_last = self.visibility_head[-1]
-            assert isinstance(vis_last, nn.Linear)
-            vis_last.bias.fill_(0.15)
+        self.feat_dim = feat_dim
+        self.window = window
 
-    def image_features(self, rgb: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """Encode one RGB image to H x W x D normalized dense features."""
-        h, w = rgb.shape[:2]
+        def block(cin: int, cout: int, d: int = 1):
+            return [nn.Conv2d(cin, cout, 3, padding=d, dilation=d), nn.GroupNorm(8, cout), nn.ReLU(inplace=True)]
+
+        layers = (
+            block(6, width) + block(width, width) + block(width, width, 2)
+            + block(width, width, 4) + block(width, width, 8) + block(width, width)
+        )
+        layers.append(nn.Conv2d(width, feat_dim, 1))
+        self.encoder = nn.Sequential(*layers)
+        self.logit_scale = nn.Parameter(torch.tensor(math.log(1.0 / 0.07)))
+        self.visibility_head = nn.Sequential(nn.Linear(feat_dim + 3, 64), nn.ReLU(inplace=True), nn.Linear(64, 1))
+
+    def encode(self, rgb: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """rgb: B x 3 x H x W in [0,1]; mask: B x 1 x H x W -> B x D x H x W unit features."""
+        B, _, H, W = rgb.shape
         yy, xx = torch.meshgrid(
-            torch.linspace(-1.0, 1.0, h, device=rgb.device),
-            torch.linspace(-1.0, 1.0, w, device=rgb.device),
+            torch.linspace(-1.0, 1.0, H, device=rgb.device),
+            torch.linspace(-1.0, 1.0, W, device=rgb.device),
             indexing="ij",
         )
-        x = torch.cat(
-            [
-                rgb.permute(2, 0, 1),
-                mask.float()[None],
-                xx[None],
-                yy[None],
-            ],
-            dim=0,
-        )[None]
-        feat = self.encoder(x)[0].permute(1, 2, 0)
-        return F.normalize(feat, dim=-1)
+        coords = torch.stack([xx, yy])[None].expand(B, -1, -1, -1)
+        x = torch.cat([(rgb - 0.5) / 0.25, mask, coords], dim=1)
+        return F.normalize(self.encoder(x), dim=1)
 
-    def visibility_logits(self, src_feat: torch.Tensor, sim: torch.Tensor) -> torch.Tensor:
-        if sim.shape[1] >= 2:
-            top2 = torch.topk(sim, k=2, dim=1).values
-            best = top2[:, :1]
-            margin = top2[:, :1] - top2[:, 1:2]
-        else:
-            best = sim.max(dim=1, keepdim=True).values
-            margin = torch.ones_like(best)
-        return self.visibility_head(torch.cat([src_feat, best, margin], dim=1))[:, 0]
+    def scale(self) -> torch.Tensor:
+        return self.logit_scale.exp().clamp(1.0, 100.0)
+
+    def correlate(self, f_src: torch.Tensor, f_tgt: torch.Tensor, src_xy: torch.Tensor, tgt_xy: torch.Tensor):
+        """f_src: N x D, f_tgt: D x HW, src_xy: N x 2, tgt_xy: HW x 2."""
+        sim = f_src @ f_tgt
+        inwin = ((tgt_xy[None, :, 0] - src_xy[:, None, 0]).abs() <= self.window) & (
+            (tgt_xy[None, :, 1] - src_xy[:, None, 1]).abs() <= self.window
+        )
+        logits = (sim * self.scale()).masked_fill(~inwin, -1e4)
+        return sim, logits, inwin
+
+    def visibility_logits(self, f_src, sim, logits, inwin) -> torch.Tensor:
+        top2 = sim.masked_fill(~inwin, -2.0).topk(2, dim=1).values
+        prob_max = torch.softmax(logits, dim=1).max(dim=1).values
+        feats = torch.cat([f_src, top2[:, :1], top2[:, :1] - top2[:, 1:2], prob_max[:, None]], dim=1)
+        return self.visibility_head(feats)[:, 0]
+
+
+def pixel_grid(H: int, W: int, device: torch.device) -> torch.Tensor:
+    ys, xs = torch.meshgrid(torch.arange(H, device=device), torch.arange(W, device=device), indexing="ij")
+    return torch.stack([xs.reshape(-1), ys.reshape(-1)], dim=1).float()
+
+
+def load_model(path: Path, device: torch.device) -> FlowVisibilityNet:
+    ckpt = torch.load(path, map_location="cpu")
+    model = FlowVisibilityNet(width=int(ckpt["width"]), feat_dim=int(ckpt["feat_dim"]), window=int(ckpt["window"]))
+    model.load_state_dict(ckpt["model"])
+    return model.to(device).eval()
+
+
+# ----------------------------------------------------------------------------
+# Training
+# ----------------------------------------------------------------------------
+
+def _load_shard(path: Path, n_valid: int) -> dict:
+    with np.load(path) as z:
+        return {k: np.array(z[k][:n_valid]) for k in z.files}
+
+
+def batch_loss(model, data: dict, idx: np.ndarray, rng: np.random.Generator, device, max_points: int) -> Optional[torch.Tensor]:
+    tm_np = data["template_mask"][idx].astype(bool) & (data["template_depth"][idx] > 0)
+    tr = torch.from_numpy(data["template_rgb"][idx]).to(device).permute(0, 3, 1, 2).float() / 255.0
+    ob = torch.from_numpy(data["target_rgb"][idx]).to(device).permute(0, 3, 1, 2).float() / 255.0
+    tm = torch.from_numpy(tm_np.astype(np.float32)).to(device)[:, None]
+    f_t = model.encode(tr, tm)
+    f_o = model.encode(ob, torch.zeros_like(tm))
+    B, D, H, W = f_t.shape
+    tgt_xy = pixel_grid(H, W, device)
+    losses = []
+    for b in range(B):
+        ys, xs = np.nonzero(tm_np[b])
+        if len(xs) < 16:
+            continue
+        if len(xs) > max_points:
+            sel = rng.choice(len(xs), size=max_points, replace=False)
+            ys, xs = ys[sel], xs[sel]
+        ys_t = torch.from_numpy(ys).to(device)
+        xs_t = torch.from_numpy(xs).to(device)
+        src_xy = torch.stack([xs_t, ys_t], dim=1).float()
+        fs = f_t[b][:, ys_t, xs_t].T
+        ft = f_o[b].reshape(D, -1)
+        sim, logits, inwin = model.correlate(fs, ft, src_xy, tgt_xy)
+        pred_xy = torch.softmax(logits, dim=1) @ tgt_xy
+        flow_pred = pred_xy - src_xy
+        flow_gt = torch.from_numpy(data["flow"][idx[b]][ys, xs].astype(np.float32)).to(device)
+        vis_gt = torch.from_numpy(data["visibility"][idx[b]][ys, xs].astype(np.float32)).to(device)
+        vlog = model.visibility_logits(fs, sim, logits, inwin)
+        per_px = F.binary_cross_entropy_with_logits(vlog, vis_gt, reduction="none") + vis_gt * 0.5 * (flow_pred - flow_gt).abs().sum(dim=1)
+        losses.append(per_px.mean())
+    if not losses:
+        return None
+    return torch.stack(losses).mean()
 
 
 def train(args: argparse.Namespace) -> None:
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(args.seed)
-    cfg = RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis)
-    if not args.train_data.exists():
-        save_npz_dataset(
-            args.train_data,
-            args.train_samples,
-            cfg,
-            seed=args.train_seed,
-            rot_sigma=args.train_rot_sigma,
-            trans_sigma=args.train_trans_sigma,
-        )
-    if not args.test_data.exists():
-        save_npz_dataset(
-            args.test_data,
-            args.test_samples,
-            cfg,
-            seed=args.test_seed,
-            rot_sigma=args.test_rot_sigma,
-            trans_sigma=args.test_trans_sigma,
-        )
-    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
-    if args.model_kind == "learned_correlation":
-        train_learned_correlation(args, device)
-        return
-    model = FlowVisibilityNet(width=args.width).to(device)
-    loader = DataLoader(PairDataset(args.train_data), batch_size=args.batch_size, shuffle=True, num_workers=0)
+    set_determinism(args.seed)
+    device = pick_device(args.cpu)
+    model = FlowVisibilityNet(width=args.width, feat_dim=args.feat_dim, window=args.window).to(device)
+    n_shards = int(math.ceil(args.pairs / scene.SHARD_SIZE)) if args.pairs > 0 else 0
+    shards = []
+    for s in range(n_shards):
+        path = scene.training_shard_path(args.cache_dir, s)
+        if not path.exists():
+            raise FileNotFoundError(f"{path} missing - run `python -m data.make_training_cache --pairs {args.pairs}` first")
+        shards.append((path, min(scene.SHARD_SIZE, args.pairs - s * scene.SHARD_SIZE)))
+    steps_per_epoch = sum(int(math.ceil(n / args.batch)) for _, n in shards)
+    total = max(1, steps_per_epoch * args.epochs)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
-    bce = nn.BCEWithLogitsLoss(reduction="none")
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
+    rng = np.random.default_rng(args.seed)
+    step = 0
+    t0 = time.time()
+    running = []
     for epoch in range(args.epochs):
-        model.train()
-        losses = []
-        for batch in loader:
-            x = batch["x"].to(device)
-            flow_gt = batch["flow"].to(device)
-            vis_gt = batch["visibility"].to(device)
-            mask = batch["mask"].to(device)
-            flow, vis_logits = model(x)
-            flow_loss = (torch.abs(flow - flow_gt) * vis_gt).sum() / (vis_gt.sum() * 2.0 + 1e-6)
-            vis_loss = (bce(vis_logits, vis_gt) * mask).sum() / (mask.sum() + 1e-6)
-            loss = flow_loss + vis_loss
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.detach().cpu()))
-        print(json.dumps({"epoch": epoch + 1, "loss": float(np.mean(losses))}), flush=True)
-    args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "cfg": cfg.__dict__, "width": args.width, "model_kind": "cnn"}, args.checkpoint)
-
-
-def _foreground_mask_from_rgb(rgb: np.ndarray) -> np.ndarray:
-    # The procedural renderer uses a fixed gray background. This is an observed
-    # image cue, not ground-truth target visibility.
-    return np.linalg.norm(rgb.astype(np.float32) - 0.46, axis=-1) > 0.035
-
-
-def _coords_from_mask(mask: torch.Tensor) -> torch.Tensor:
-    ys, xs = torch.where(mask)
-    return torch.stack([xs.float(), ys.float()], dim=1)
-
-
-def train_learned_correlation(args: argparse.Namespace, device: torch.device) -> None:
-    ds = np.load(args.train_data)
-    model = LearnedCorrelationFlowNet(feature_dim=args.feature_dim, width=args.corr_width, temperature=args.temperature).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
-    bce = nn.BCEWithLogitsLoss()
-    rng = np.random.default_rng(123)
-    indices = np.arange(ds["target_rgb"].shape[0])
-    for epoch in range(args.epochs):
-        rng.shuffle(indices)
-        losses = []
-        for i in indices:
-            template_rgb = torch.from_numpy(ds["template_rgb"][i].astype(np.float32)).to(device)
-            target_rgb = torch.from_numpy(ds["target_rgb"][i].astype(np.float32)).to(device)
-            flow_gt = torch.from_numpy(ds["flow"][i].astype(np.float32)).to(device)
-            vis_gt_map = torch.from_numpy(ds["visibility"][i].astype(np.float32)).to(device)
-            src_mask = torch.from_numpy((ds["template_mask"][i] > 0.5) & (ds["template_depth"][i] > 0)).to(device)
-            tgt_mask_np = _foreground_mask_from_rgb(ds["target_rgb"][i])
-            tgt_mask = torch.from_numpy(tgt_mask_np).to(device)
-            src_y, src_x = torch.where(src_mask)
-            if src_x.numel() < 8 or tgt_mask.sum() < 8:
-                continue
-            if src_x.numel() > args.max_train_points:
-                sel = torch.randperm(src_x.numel(), device=device)[: args.max_train_points]
-                src_y, src_x = src_y[sel], src_x[sel]
-
-            tgt_y, tgt_x = torch.where(tgt_mask)
-            template_feat = model.image_features(template_rgb, src_mask.float())
-            target_feat = model.image_features(target_rgb, tgt_mask.float())
-            src_feat = template_feat[src_y, src_x]
-            tgt_feat = target_feat[tgt_y, tgt_x]
-            sim = src_feat @ tgt_feat.T
-            prob = torch.softmax(sim / model.temperature, dim=1)
-            tgt_xy = torch.stack([tgt_x.float(), tgt_y.float()], dim=1)
-            pred_xy = prob @ tgt_xy
-            src_xy = torch.stack([src_x.float(), src_y.float()], dim=1)
-            pred_flow = pred_xy - src_xy
-            gt_flow = flow_gt[src_y, src_x]
-            vis_gt = vis_gt_map[src_y, src_x]
-            flow_loss = (torch.abs(pred_flow - gt_flow).sum(dim=1) * vis_gt).sum() / (vis_gt.sum() * 2.0 + 1e-6)
-            vis_logits = model.visibility_logits(src_feat, sim)
-            vis_loss = bce(vis_logits, vis_gt)
-            loss = flow_loss + 0.25 * vis_loss
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.detach().cpu()))
-        print(json.dumps({"epoch": epoch + 1, "loss": float(np.mean(losses))}), flush=True)
+        for si in rng.permutation(len(shards)):
+            path, n_valid = shards[si]
+            data = _load_shard(path, n_valid)
+            order = rng.permutation(n_valid)
+            for b0 in range(0, n_valid, args.batch):
+                loss = batch_loss(model, data, order[b0:b0 + args.batch], rng, device, args.max_points)
+                if loss is None:
+                    continue
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+                opt.step()
+                sched.step()
+                step += 1
+                running.append(float(loss.detach()))
+                if step % 200 == 0:
+                    print(json.dumps({"epoch": epoch, "step": step, "of": total, "loss": float(np.mean(running)),
+                                      "scale": float(model.scale().detach()), "sec": round(time.time() - t0, 1)}), flush=True)
+                    running = []
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
-        {
-            "model": model.state_dict(),
-            "cfg": RenderConfig(image_size=args.image_size, points_per_axis=args.points_per_axis).__dict__,
-            "model_kind": "learned_correlation",
-            "feature_dim": args.feature_dim,
-            "corr_width": args.corr_width,
-            "temperature": args.temperature,
-            "visibility_margin": args.visibility_margin,
-            "visibility_scale": args.visibility_scale,
-        },
+        {"model": model.state_dict(), "width": args.width, "feat_dim": args.feat_dim, "window": args.window,
+         "pairs": args.pairs, "epochs": args.epochs, "seed": args.seed, "steps": step},
         args.checkpoint,
     )
+    print(json.dumps({"saved": str(args.checkpoint), "steps": step, "sec": round(time.time() - t0, 1)}), flush=True)
 
 
-def _pose_errors(pred: np.ndarray, gt: np.ndarray) -> Tuple[float, float]:
-    dR = pred[:3, :3] @ gt[:3, :3].T
-    angle = np.degrees(np.arccos(np.clip((np.trace(dR) - 1.0) / 2.0, -1.0, 1.0)))
-    trans = float(np.linalg.norm(pred[:3, 3] - gt[:3, 3]))
-    return float(angle), trans
+# ----------------------------------------------------------------------------
+# Inference: flow -> 2D-3D -> PnP-RANSAC, iterated
+# ----------------------------------------------------------------------------
 
-
-def _lift_points(depth: np.ndarray, K: np.ndarray) -> np.ndarray:
-    h, w = depth.shape
-    ys, xs = np.indices((h, w), dtype=np.float32)
-    z = depth
-    X = (xs - K[0, 2]) * z / K[0, 0]
-    Y = (ys - K[1, 2]) * z / K[1, 1]
-    return np.stack([X, Y, z], axis=-1)
-
-
-def _rotation_delta_deg(a: np.ndarray, b: np.ndarray) -> float:
-    dR = a[:3, :3] @ b[:3, :3].T
-    return float(np.degrees(np.arccos(np.clip((np.trace(dR) - 1.0) / 2.0, -1.0, 1.0))))
-
-
-def _pose_is_plausible(candidate: np.ndarray, initial: np.ndarray) -> bool:
-    if not np.isfinite(candidate).all():
-        return False
-    if candidate[2, 3] <= 0.25 or candidate[2, 3] > 6.0:
-        return False
-    # This benchmark evaluates refinement from a nearby coarse pose. A PnP
-    # hypothesis that flips far away from the coarse pose is a RANSAC failure,
-    # even if repeated wrong correspondences give it a high inlier count.
-    return _rotation_delta_deg(candidate, initial) <= 70.0
-
-
-def pnp_from_flow(flow: np.ndarray, vis: np.ndarray, sample: Dict[str, np.ndarray], threshold: float = 0.45) -> Tuple[np.ndarray, float, int]:
-    retry_schedule = [(threshold, 4.0), (0.30, 5.0), (0.15, 7.0)]
-    lifted = _lift_points(sample["template_depth"], sample["K"])
-    T_model_template_cam = np.linalg.inv(sample["template_pose"])
-    for vis_threshold, reproj_error in retry_schedule:
-        mask = (sample["template_mask"] > 0.5) & (sample["template_depth"] > 0) & (vis > vis_threshold)
-        ys, xs = np.where(mask)
-        if len(xs) < 8:
-            continue
-        pts_template_cam = lifted[ys, xs]
-        pts_model = (T_model_template_cam[:3, :3] @ pts_template_cam.T).T + T_model_template_cam[:3, 3]
-        pts_2d = np.stack([xs + flow[ys, xs, 0], ys + flow[ys, xs, 1]], axis=-1).astype(np.float32)
-        keep = (
-            (pts_2d[:, 0] >= 0) & (pts_2d[:, 0] < sample["template_rgb"].shape[1]) &
-            (pts_2d[:, 1] >= 0) & (pts_2d[:, 1] < sample["template_rgb"].shape[0])
-        )
-        pts_model = pts_model[keep].astype(np.float32)
-        pts_2d = pts_2d[keep]
-        if len(pts_2d) > 2500:
-            rng = np.random.default_rng(0)
-            sel = rng.choice(len(pts_2d), size=2500, replace=False)
-            pts_model, pts_2d = pts_model[sel], pts_2d[sel]
-        if len(pts_2d) < 8:
-            continue
-        ok, rvec, tvec, inliers = cv2.solvePnPRansac(
-            pts_model, pts_2d, sample["K"], None, iterationsCount=600, reprojectionError=reproj_error,
-            confidence=0.995, flags=cv2.SOLVEPNP_EPNP,
-        )
-        if not ok or inliers is None or len(inliers) < 6:
-            continue
-        cv2.solvePnPRefineLM(pts_model[inliers[:, 0]], pts_2d[inliers[:, 0]], sample["K"], None, rvec, tvec)
-        R, _ = cv2.Rodrigues(rvec)
-        T = np.eye(4, dtype=np.float32)
-        T[:3, :3] = R.astype(np.float32)
-        T[:3, 3] = tvec[:, 0].astype(np.float32)
-        if not _pose_is_plausible(T, sample["template_pose"]):
-            continue
-        return T, float(len(inliers) / max(len(pts_2d), 1)), int(len(inliers))
-    return sample["template_pose"].copy(), 0.0, 0
-
-
-def correlation_flow(sample: Dict[str, np.ndarray], color_threshold: float = 0.012) -> Tuple[np.ndarray, np.ndarray]:
-    """Estimate dense template-to-frame flow by all-pairs RGB feature matching.
-
-    GoTrack's full model predicts correspondences with a transformer flow
-    network.  For this procedural reproduction, the same flow/visibility
-    interface is produced by exact feature correlation over the rendered
-    object texture, then the unchanged PnP-RANSAC stage estimates pose.
-    """
-    template_rgb = sample["template_rgb"].astype(np.float32)
-    target_rgb = sample["target_rgb"].astype(np.float32)
-    template_mask = sample["template_mask"] > 0.5
-    target_mask = _foreground_mask_from_rgb(target_rgb)
-
-    flow = np.zeros((*template_mask.shape, 2), dtype=np.float32)
-    vis = np.zeros(template_mask.shape, dtype=np.float32)
-    src_y, src_x = np.where(template_mask)
-    tgt_y, tgt_x = np.where(target_mask)
-    if len(src_x) == 0 or len(tgt_x) == 0:
+@torch.no_grad()
+def predict_flow(model: FlowVisibilityNet, tmpl_rgb: np.ndarray, tmpl_mask: np.ndarray, obs_rgb: np.ndarray, device, chunk: int = 2048):
+    H, W = tmpl_mask.shape
+    flow = np.zeros((H, W, 2), dtype=np.float32)
+    vis = np.zeros((H, W), dtype=np.float32)
+    ys, xs = np.nonzero(tmpl_mask)
+    if len(xs) == 0:
         return flow, vis
-
-    src_feat = template_rgb[src_y, src_x]
-    tgt_feat = target_rgb[tgt_y, tgt_x]
-    chunk = 512
-    for start in range(0, len(src_x), chunk):
-        end = min(start + chunk, len(src_x))
-        diff = src_feat[start:end, None, :] - tgt_feat[None, :, :]
-        dist2 = np.sum(diff * diff, axis=2)
-        best = np.argmin(dist2, axis=1)
-        best_dist = dist2[np.arange(end - start), best]
-        ok = best_dist <= color_threshold
-        yy = src_y[start:end][ok]
-        xx = src_x[start:end][ok]
-        matched = best[ok]
-        flow[yy, xx, 0] = tgt_x[matched] - xx
-        flow[yy, xx, 1] = tgt_y[matched] - yy
-        vis[yy, xx] = 1.0
+    t = torch.from_numpy(np.ascontiguousarray(tmpl_rgb, dtype=np.float32)).to(device).permute(2, 0, 1)[None]
+    o = torch.from_numpy(np.ascontiguousarray(obs_rgb, dtype=np.float32)).to(device).permute(2, 0, 1)[None]
+    m = torch.from_numpy(tmpl_mask.astype(np.float32)).to(device)[None, None]
+    f_t = model.encode(t, m)[0]
+    f_o = model.encode(o, torch.zeros_like(m))[0]
+    D = f_t.shape[0]
+    ft = f_o.reshape(D, -1)
+    tgt_xy = pixel_grid(H, W, device)
+    off = torch.tensor([-1, 0, 1], device=device)
+    dy, dx = torch.meshgrid(off, off, indexing="ij")
+    dx, dy = dx.reshape(-1), dy.reshape(-1)
+    for a in range(0, len(xs), chunk):
+        ys_t = torch.from_numpy(ys[a:a + chunk]).to(device)
+        xs_t = torch.from_numpy(xs[a:a + chunk]).to(device)
+        src_xy = torch.stack([xs_t, ys_t], dim=1).float()
+        fs = f_t[:, ys_t, xs_t].T
+        sim, logits, inwin = model.correlate(fs, ft, src_xy, tgt_xy)
+        best = logits.argmax(dim=1)
+        bx, by = best % W, best // W
+        nx = (bx[:, None] + dx[None]).clamp(0, W - 1)
+        ny = (by[:, None] + dy[None]).clamp(0, H - 1)
+        wts = torch.softmax(logits.gather(1, ny * W + nx), dim=1)
+        tx = (wts * nx.float()).sum(1)
+        ty = (wts * ny.float()).sum(1)
+        v = torch.sigmoid(model.visibility_logits(fs, sim, logits, inwin))
+        yy, xx = ys[a:a + chunk], xs[a:a + chunk]
+        flow[yy, xx, 0] = (tx - xs_t.float()).cpu().numpy()
+        flow[yy, xx, 1] = (ty - ys_t.float()).cpu().numpy()
+        vis[yy, xx] = v.cpu().numpy()
     return flow, vis
 
 
-def learned_correlation_flow(
-    model: LearnedCorrelationFlowNet,
-    sample: Dict[str, np.ndarray],
-    device: torch.device,
-    visibility_margin: float,
-    visibility_scale: float,
-    chunk: int = 512,
-) -> Tuple[np.ndarray, np.ndarray]:
-    template_rgb = sample["template_rgb"].astype(np.float32)
-    target_rgb = sample["target_rgb"].astype(np.float32)
-    template_mask = (sample["template_mask"] > 0.5) & (sample["template_depth"] > 0)
-    target_mask = _foreground_mask_from_rgb(target_rgb)
-    flow = np.zeros((*template_mask.shape, 2), dtype=np.float32)
-    vis = np.zeros(template_mask.shape, dtype=np.float32)
-    src_y, src_x = np.where(template_mask)
-    tgt_y, tgt_x = np.where(target_mask)
-    if len(src_x) == 0 or len(tgt_x) == 0:
-        return flow, vis
-    with torch.no_grad():
-        template_t = torch.from_numpy(template_rgb).to(device)
-        target_t = torch.from_numpy(target_rgb).to(device)
-        template_mask_t = torch.from_numpy(template_mask.astype(np.float32)).to(device)
-        target_mask_t = torch.from_numpy(target_mask.astype(np.float32)).to(device)
-        template_feat = model.image_features(template_t, template_mask_t)
-        target_feat = model.image_features(target_t, target_mask_t)
-        tgt_feat = target_feat[tgt_y, tgt_x]
-        for start in range(0, len(src_x), chunk):
-            end = min(start + chunk, len(src_x))
-            src_feat = template_feat[src_y[start:end], src_x[start:end]]
-            sim = src_feat @ tgt_feat.T
-            best_sim, best = sim.max(dim=1)
-            matched = best.detach().cpu().numpy()
-            yy = src_y[start:end]
-            xx = src_x[start:end]
-            flow[yy, xx, 0] = tgt_x[matched] - xx
-            flow[yy, xx, 1] = tgt_y[matched] - yy
-            conf = torch.sigmoid(model.visibility_logits(src_feat, sim)).detach().cpu().numpy()
-            vis[yy, xx] = conf.astype(np.float32)
-    return flow, vis
+def lift_template(depth: np.ndarray, K: np.ndarray, T_tmpl: np.ndarray, ys: np.ndarray, xs: np.ndarray) -> np.ndarray:
+    z = depth[ys, xs].astype(np.float64)
+    Pc = np.stack([(xs - K[0, 2]) * z / K[0, 0], (ys - K[1, 2]) * z / K[1, 1], z], axis=1)
+    Tinv = np.linalg.inv(T_tmpl)
+    return Pc @ Tinv[:3, :3].T + Tinv[:3, 3]
+
+
+def project(P: np.ndarray, T: np.ndarray, K: np.ndarray) -> np.ndarray:
+    Xc = P @ T[:3, :3].T + T[:3, 3]
+    z = np.maximum(Xc[:, 2:3], 1e-9)
+    return Xc[:, :2] / z * np.array([K[0, 0], K[1, 1]]) + np.array([K[0, 2], K[1, 2]])
+
+
+def solve_pose(flow, vis, tmpl, T_tmpl, K, use_visibility: bool = True, use_ransac: bool = True):
+    m = tmpl["mask"] & (tmpl["depth"] > 0)
+    if use_visibility:
+        m = m & (vis > TAU_V)
+    ys, xs = np.nonzero(m)
+    if len(xs) < MIN_CORR:
+        return None
+    pts3 = np.ascontiguousarray(lift_template(tmpl["depth"], K, T_tmpl, ys, xs), dtype=np.float64)
+    pts2 = np.ascontiguousarray(np.stack([xs + flow[ys, xs, 0], ys + flow[ys, xs, 1]], axis=1), dtype=np.float64)
+    w = vis[ys, xs].astype(np.float64) if use_visibility else np.ones(len(xs))
+    Kd = np.asarray(K, dtype=np.float64)
+    if use_ransac:
+        cv2.setRNGSeed(0)
+        ok, rvec, tvec, inl = cv2.solvePnPRansac(
+            pts3, pts2, Kd, None, iterationsCount=RANSAC_ITERS, reprojectionError=TAU_R,
+            confidence=RANSAC_CONF, flags=cv2.SOLVEPNP_EPNP,
+        )
+        if not ok or inl is None or len(inl) < MIN_CORR:
+            return None
+        inl = inl[:, 0]
+    else:
+        ok, rvec, tvec = cv2.solvePnP(pts3, pts2, Kd, None, flags=cv2.SOLVEPNP_EPNP)
+        if not ok:
+            return None
+        inl = np.arange(len(xs))
+    rvec, tvec = cv2.solvePnPRefineLM(pts3[inl], pts2[inl], Kd, None, rvec, tvec)
+    T = np.eye(4)
+    T[:3, :3] = cv2.Rodrigues(rvec)[0]
+    T[:3, 3] = tvec.reshape(3)
+    if not np.isfinite(T).all() or T[2, 3] <= 0.1:
+        return None
+    err = np.linalg.norm(project(pts3, T, Kd) - pts2, axis=1)
+    quality = float(w[err <= TAU_R].sum() / max(w.sum(), 1e-12))
+    return T, quality
+
+
+def render_template_u8(obj, T, K):
+    tmpl = scene.render_template(obj, T, K)
+    tmpl["rgb"] = (np.clip(np.rint(tmpl["rgb"] * 255.0), 0, 255) / 255.0).astype(np.float32)
+    return tmpl
+
+
+def refine(model, obj, obs_rgb: np.ndarray, T0: np.ndarray, K: np.ndarray, device, iters: int = N_ITERS,
+           use_visibility: bool = True, use_ransac: bool = True):
+    T = np.array(T0, dtype=np.float64)
+    quality = 0.0
+    used = 0
+    for _ in range(iters):
+        tmpl = render_template_u8(obj, T, K)
+        flow, vis = predict_flow(model, tmpl["rgb"], tmpl["mask"], obs_rgb, device)
+        res = solve_pose(flow, vis, tmpl, T, K, use_visibility, use_ransac)
+        if res is None:
+            break
+        T, quality = res
+        used += 1
+    return T, quality, used
+
+
+def run_split(model, split_path: Path, device, iters: int, use_visibility: bool, use_ransac: bool, limit: int = 0) -> dict:
+    with np.load(split_path, allow_pickle=False) as z:
+        d = {k: np.array(z[k]) for k in scene.INPUT_KEYS}
+    K = d["K"]
+    objects = [scene.prepare_object(o) for o in json.loads(str(d["objects_json"]))]
+    out = {"refinement": {}, "multi_hypothesis": {}, "info": {"refinement_quality": {}, "multi_hypothesis_quality": {}}}
+    n_ref = len(d["ref_init_pose"]) if not limit else min(limit, len(d["ref_init_pose"]))
+    n_mh = len(d["mh_init_poses"]) if not limit else min(limit, len(d["mh_init_poses"]))
+    t0 = time.time()
+    for i in range(n_ref):
+        obs = d["ref_target_rgb"][i].astype(np.float32) / 255.0
+        T, q, _ = refine(model, objects[int(d["ref_object"][i])], obs, d["ref_init_pose"][i], K, device, iters, use_visibility, use_ransac)
+        out["refinement"][str(i)] = T.tolist()
+        out["info"]["refinement_quality"][str(i)] = q
+    for i in range(n_mh):
+        obs = d["mh_target_rgb"][i].astype(np.float32) / 255.0
+        obj = objects[int(d["mh_object"][i])]
+        results = [refine(model, obj, obs, h, K, device, iters, use_visibility, use_ransac) for h in d["mh_init_poses"][i]]
+        best = int(np.argmax([r[1] for r in results]))
+        out["multi_hypothesis"][str(i)] = results[best][0].tolist()
+        out["info"]["multi_hypothesis_quality"][str(i)] = [r[1] for r in results]
+    print(json.dumps({"split": str(split_path), "refinement": n_ref, "multi_hypothesis": n_mh, "sec": round(time.time() - t0, 1)}), flush=True)
+    return out
 
 
 def predict(args: argparse.Namespace) -> None:
-    model = None
-    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
-    if args.flow_mode == "network":
-        ckpt = torch.load(args.checkpoint, map_location="cpu")
-        model = FlowVisibilityNet(width=int(ckpt["width"])).to(device)
-        model.load_state_dict(ckpt["model"])
-        model.eval()
-        visibility_margin = 0.85
-        visibility_scale = 20.0
-    elif args.flow_mode == "learned_correlation":
-        ckpt = torch.load(args.checkpoint, map_location="cpu")
-        model = LearnedCorrelationFlowNet(
-            feature_dim=int(ckpt.get("feature_dim", 12)),
-            width=int(ckpt.get("corr_width", 32)),
-            temperature=float(ckpt.get("temperature", 0.025)),
-        ).to(device)
-        model.load_state_dict(ckpt["model"])
-        model.eval()
-        visibility_margin = float(ckpt.get("visibility_margin", 0.85))
-        visibility_scale = float(ckpt.get("visibility_scale", 20.0))
-    else:
-        visibility_margin = 0.85
-        visibility_scale = 20.0
-    ds = np.load(args.test_data)
-    out = {"samples": []}
-    with torch.no_grad():
-        for i in range(ds["target_rgb"].shape[0]):
-            x = np.concatenate(
-                [
-                    ds["template_rgb"][i].transpose(2, 0, 1),
-                    ds["target_rgb"][i].transpose(2, 0, 1),
-                    ds["template_depth"][i][None] / 3.5,
-                    ds["template_mask"][i][None],
-                ],
-                axis=0,
-            ).astype(np.float32)
-            sample = {k: ds[k][i] for k in ds.files}
-            if args.flow_mode == "correlation":
-                flow, vis = correlation_flow(sample)
-            elif args.flow_mode == "learned_correlation":
-                assert isinstance(model, LearnedCorrelationFlowNet)
-                flow, vis = learned_correlation_flow(model, sample, device, visibility_margin, visibility_scale)
-            else:
-                assert model is not None
-                flow_t, vis_t = model(torch.from_numpy(x[None]).to(device))
-                flow = flow_t[0].cpu().numpy().transpose(1, 2, 0)
-                vis = torch.sigmoid(vis_t[0, 0]).cpu().numpy()
-            pred_pose, quality, inliers = pnp_from_flow(flow, vis, sample)
-            init_rot, init_trans = _pose_errors(sample["template_pose"], sample["target_pose"])
-            pred_rot, pred_trans = _pose_errors(pred_pose, sample["target_pose"])
-            out["samples"].append(
-                {
-                    "sample_id": i,
-                    "pred_pose": pred_pose.tolist(),
-                    "initial_pose": sample["template_pose"].tolist(),
-                    "gt_pose": sample["target_pose"].tolist(),
-                    "quality": quality,
-                    "inliers": inliers,
-                    "initial_rotation_error_deg": init_rot,
-                    "initial_translation_error": init_trans,
-                    "rotation_error_deg": pred_rot,
-                    "translation_error": pred_trans,
-                    "flow_mode": args.flow_mode,
-                    "learned_flow": args.flow_mode in {"network", "learned_correlation"},
-                }
-            )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(out, indent=2))
+    set_determinism(0)
+    device = pick_device(args.cpu)
+    model = load_model(args.checkpoint, device)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    for split in args.splits:
+        out = run_split(model, SPLITS[split], device, args.iters, not args.no_visibility, not args.no_ransac, args.limit)
+        path = args.out_dir / f"predictions_{split}.json"
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(out))
+        os.replace(tmp, path)
+        print(f"wrote {path}", flush=True)
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     tr = sub.add_parser("train")
-    tr.add_argument("--train-data", type=Path, default=Path("data/synthetic/train.npz"))
-    tr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
-    tr.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gotrack_compact.pt"))
-    tr.add_argument("--train-samples", type=int, default=700)
-    tr.add_argument("--test-samples", type=int, default=160)
-    tr.add_argument("--epochs", type=int, default=8)
-    tr.add_argument("--batch-size", type=int, default=32)
+    tr.add_argument("--pairs", type=int, default=8000)
+    tr.add_argument("--epochs", type=int, default=6)
+    tr.add_argument("--batch", type=int, default=8)
     tr.add_argument("--lr", type=float, default=1e-3)
-    tr.add_argument("--image-size", type=int, default=96)
-    tr.add_argument("--points-per-axis", type=int, default=50)
-    tr.add_argument("--width", type=int, default=40)
-    tr.add_argument("--model-kind", choices=["cnn", "learned_correlation"], default="cnn")
-    tr.add_argument("--feature-dim", type=int, default=16)
-    tr.add_argument("--corr-width", type=int, default=32)
-    tr.add_argument("--temperature", type=float, default=0.035)
-    tr.add_argument("--max-train-points", type=int, default=768)
-    tr.add_argument("--visibility-margin", type=float, default=0.85)
-    tr.add_argument("--visibility-scale", type=float, default=20.0)
-    tr.add_argument("--seed", type=int, default=123)
-    tr.add_argument("--train-seed", type=int, default=11)
-    tr.add_argument("--test-seed", type=int, default=29)
-    tr.add_argument("--train-rot-sigma", type=float, default=0.22)
-    tr.add_argument("--test-rot-sigma", type=float, default=0.22)
-    tr.add_argument("--train-trans-sigma", type=float, default=0.08)
-    tr.add_argument("--test-trans-sigma", type=float, default=0.08)
+    tr.add_argument("--seed", type=int, default=0)
+    tr.add_argument("--width", type=int, default=64)
+    tr.add_argument("--feat-dim", type=int, default=32)
+    tr.add_argument("--window", type=int, default=WINDOW)
+    tr.add_argument("--max-points", type=int, default=1024)
+    tr.add_argument("--cache-dir", type=Path, default=Path("data/downloads/train_cache"))
+    tr.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gotrack_compact.pt"))
     tr.add_argument("--cpu", action="store_true")
     pr = sub.add_parser("predict")
-    pr.add_argument("--test-data", type=Path, default=Path("data/synthetic/test.npz"))
     pr.add_argument("--checkpoint", type=Path, default=Path("checkpoints/gotrack_compact.pt"))
-    pr.add_argument("--output", type=Path, default=Path("method/outputs/gotrack_compact_predictions.json"))
-    pr.add_argument("--flow-mode", choices=["correlation", "network", "learned_correlation"], default="learned_correlation")
+    pr.add_argument("--out-dir", type=Path, default=Path("method/outputs/gotrack_compact"))
+    pr.add_argument("--splits", nargs="+", default=["val", "test"], choices=sorted(SPLITS))
+    pr.add_argument("--iters", type=int, default=N_ITERS)
+    pr.add_argument("--no-visibility", action="store_true")
+    pr.add_argument("--no-ransac", action="store_true")
+    pr.add_argument("--limit", type=int, default=0)
     pr.add_argument("--cpu", action="store_true")
     args = p.parse_args()
     if args.cmd == "train":
