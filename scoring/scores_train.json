@@ -25,19 +25,19 @@
     "multi_hypothesis": {
       "results": {
         "coarse_pose": {
-          "ar": 16.65,
-          "ar_mspd": 10.100000000000001,
-          "ar_mssd": 23.199999999999996
+          "ar": 13.6,
+          "ar_mspd": 10.2,
+          "ar_mssd": 17.0
         },
         "color_matching": {
-          "ar": 8.6,
-          "ar_mspd": 8.5,
-          "ar_mssd": 8.7
+          "ar": 8.0,
+          "ar_mspd": 8.700000000000001,
+          "ar_mssd": 7.300000000000001
         },
         "gotrack_compact": {
-          "ar": 81.5,
-          "ar_mspd": 81.7,
-          "ar_mssd": 81.30000000000001
+          "ar": 73.70000000000002,
+          "ar_mspd": 73.80000000000001,
+          "ar_mssd": 73.60000000000001
         }
       }
     }
