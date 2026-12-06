@@ -546,7 +546,9 @@ def correspondence_gt(template: Dict[str, np.ndarray], T_obs: np.ndarray, K: np.
 # ----------------------------------------------------------------------------
 
 REFINE_ANGLE_RANGE = (5.0, 35.0)
-MULTI_HYP_RANGES = ((5.0, 30.0), (15.0, 45.0), (35.0, 70.0), (60.0, 120.0), (90.0, 180.0))
+MULTI_HYP_GOOD_RANGE = (5.0, 30.0)
+MULTI_HYP_DISTRACTORS = 4
+COARSE_TRANS_SIGMA = (0.03, 0.03, 0.10)
 TRAIN_ANGLE_RANGE = (0.0, 40.0)
 
 
@@ -559,8 +561,10 @@ def make_split(seed, n_objects: int, n_refine: int, n_multi: int, n_model_points
 
     Refinement instances: one coarse pose with a rotation error drawn
     uniformly from REFINE_ANGLE_RANGE (+ translation noise).
-    Multi-hypothesis instances: five coarse poses with errors from
-    MULTI_HYP_RANGES, presented in random order.
+    Multi-hypothesis instances: five coarse poses in random order - one with a
+    rotation error from MULTI_HYP_GOOD_RANGE and MULTI_HYP_DISTRACTORS with
+    uniformly random rotations (wrong retrievals); all five share the same
+    translation-noise model, so nothing but the image tells them apart.
     """
     seed = list(np.atleast_1d(seed).tolist())
     objects = make_objects(seed + [1], n_objects)
@@ -584,7 +588,12 @@ def make_split(seed, n_objects: int, n_refine: int, n_multi: int, n_model_points
     for i in range(n_multi):
         ob = int(rng.integers(n_objects))
         gt = sample_object_pose(rng)
-        hyps = [perturb_pose(gt, rng, rng.uniform(lo, hi)) for lo, hi in MULTI_HYP_RANGES]
+        hyps = [perturb_pose(gt, rng, rng.uniform(*MULTI_HYP_GOOD_RANGE), COARSE_TRANS_SIGMA)]
+        for _ in range(MULTI_HYP_DISTRACTORS):
+            wrong = np.eye(4)
+            wrong[:3, :3] = random_rotation(rng)
+            wrong[:3, 3] = gt[:3, 3] + rng.normal(0.0, 1.0, 3) * np.asarray(COARSE_TRANS_SIGMA)
+            hyps.append(wrong)
         order = rng.permutation(len(hyps))
         hyps = [hyps[j] for j in order]
         dis = prepared[int(rng.integers(n_objects))]

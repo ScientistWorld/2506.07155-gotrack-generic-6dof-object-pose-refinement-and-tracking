@@ -1,13 +1,14 @@
 #!/bin/bash
-# Hardening verification job.
-#  1. rebuild the committed splits with the final generator, regenerate the training cache
+# Hardening verification harness (resumable: redteam/runs/<step>.DONE).
+#  1. build the committed splits (val + hidden test) and the training-pair cache
 #  2. reference: train + predict into method/outputs/gotrack_compact (final artifact);
 #     baseline: color_matching into method/outputs/color_matching (final artifact)
-#  3. variants (better / weaker / seeds), brute force, into redteam/_work/variant_outputs
-#  4. every variant and shortcut is scored by the gym's own scripts/evaluate_test.sh in
-#     a sandbox copy of the workspace (what the hidden test runs)
-#  5. final scores_{train,test}.json / scores.json from the reference runs alone
-# Steps are resumable (redteam/runs/<step>.DONE).
+#  3. variants (better / weaker / seeds), brute force and hand-written rules into
+#     redteam/_work/variant_outputs
+#  4. every variant and shortcut is scored by the gym's own scripts/evaluate_test.sh
+#     in a sandbox copy of the workspace (what the hidden test runs)
+#  5. final scores_{train,test}.json / scores.json from the reference runs alone,
+#     proxy-rank summary, paired bootstrap comparisons, validate.py
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 export PYTHONUNBUFFERED=1 CUBLAS_WORKSPACE_CONFIG=:4096:8
@@ -34,8 +35,22 @@ python -c "import os, torch; print('affinity', len(os.sched_getaffinity(0)), 'cu
 
 # ---- 1. data ---------------------------------------------------------------
 splits() {
-  rm -rf data/downloads/train_cache
-  python -m data.make_val --force && python -m eval.test.build_test_set --force && ls -la data/val.npz data/test_inputs.npz eval/test/answers.npz
+  # Fingerprint the refinement part of an existing split so a rebuild can be checked.
+  local fp='import hashlib, numpy as np, sys
+for f in sys.argv[1:]:
+    try:
+        z = np.load(f)
+    except FileNotFoundError:
+        continue
+    h = hashlib.sha1()
+    for k in sorted(z.files):
+        if k.startswith("ref_"):
+            h.update(np.ascontiguousarray(z[k]).tobytes())
+    print(f, "refinement-fingerprint", h.hexdigest())'
+  python -c "$fp" data/val.npz data/test_inputs.npz eval/test/answers.npz
+  python -m data.make_val --force && python -m eval.test.build_test_set --force || return 1
+  python -c "$fp" data/val.npz data/test_inputs.npz eval/test/answers.npz
+  ls -la data/val.npz data/test_inputs.npz eval/test/answers.npz
 }
 run splits splits || exit 1
 run viz python -m redteam.smoke_viz
@@ -51,9 +66,17 @@ cpu_chain() {
 cpu_chain > "$R/cpu_chain.out" 2>&1 &
 CPU_PID=$!
 
+train() {  # train NAME PAIRS EPOCHS SEED
+  python -m method.gotrack_compact train --pairs "$2" --epochs "$3" --seed "$4" --checkpoint "checkpoints/$1.pt"
+}
+pred() {  # pred CKPT OUTDIR [extra predict args]
+  local ck=$1 out=$2; shift 2
+  python -m method.gotrack_compact predict --checkpoint "checkpoints/$ck.pt" --out-dir "$out" "$@"
+}
+
 # ---- 2. reference ------------------------------------------------------------
-run ref_train python -m method.gotrack_compact train --pairs 16000 --epochs 6 --seed 0 --checkpoint checkpoints/gotrack_compact.pt || exit 1
-run ref_predict python -m method.gotrack_compact predict --checkpoint checkpoints/gotrack_compact.pt --out-dir method/outputs/gotrack_compact || exit 1
+run train_ref train gotrack_compact 16000 6 0 || exit 1
+run pred_ref pred gotrack_compact method/outputs/gotrack_compact || exit 1
 python -m eval.train.evaluate --outputs-dir method/outputs --scores "$R/early_train.json" > /dev/null
 python - "$R/early_train.json" <<'PY'
 import json, sys
@@ -65,23 +88,17 @@ open("redteam/runs/REF_OK" if ok else "redteam/runs/REF_BAD", "w").write("")
 PY
 
 # ---- 3. variants ---------------------------------------------------------------
-pred() {  # pred CKPT NAME [extra predict args]
-  local ck=$1 name=$2; shift 2
-  python -m method.gotrack_compact predict --checkpoint "$ck" --out-dir "$V/$name" "$@"
-}
-trainpred() {  # trainpred NAME PAIRS EPOCHS SEED
-  python -m method.gotrack_compact train --pairs "$2" --epochs "$3" --seed "$4" --checkpoint "checkpoints/$1.pt" && pred "checkpoints/$1.pt" "$1"
-}
 if [ -f "$R/REF_OK" ]; then
-  run single_iteration pred checkpoints/gotrack_compact.pt single_iteration --iters 1
-  run no_vis_no_ransac pred checkpoints/gotrack_compact.pt no_vis_no_ransac --no-visibility --no-ransac
-  run untrained trainpred untrained 0 0 0
-  run less_data trainpred less_data 4000 6 0
-  run ref_seed1 trainpred ref_seed1 16000 6 1
-  run ref_seed2 trainpred ref_seed2 16000 6 2
-  run multistart python -m redteam.methods.multistart --out-dir "$V/multistart"
+  run pred_single_iteration pred gotrack_compact "$V/single_iteration" --iters 1
+  run pred_no_vis_no_ransac pred gotrack_compact "$V/no_vis_no_ransac" --no-visibility --no-ransac
+  run pred_medoid python -m redteam.methods.medoid --out-dir "$V/medoid_rule"
+  run pred_multistart python -m redteam.methods.multistart --out-dir "$V/multistart"
+  run train_untrained train untrained 0 0 0 && run pred_untrained pred untrained "$V/untrained"
+  run train_less_data train less_data 4000 6 0 && run pred_less_data pred less_data "$V/less_data"
+  run train_ref_seed1 train ref_seed1 16000 6 1 && run pred_ref_seed1 pred ref_seed1 "$V/ref_seed1"
+  run train_ref_seed2 train ref_seed2 16000 6 2 && run pred_ref_seed2 pred ref_seed2 "$V/ref_seed2"
   while [ ! -f "$R/cache48k.DONE" ] && kill -0 $CPU_PID 2>/dev/null; do sleep 30; done
-  run more_data trainpred more_data 48000 6 0
+  run train_more_data train more_data 48000 6 0 && run pred_more_data pred more_data "$V/more_data"
 else
   log "reference did not beat the coarse pose on validation - skipping variants"
 fi
@@ -108,7 +125,7 @@ hidden() {  # hidden NAME WS
   (cd "$2" && bash scripts/evaluate_train.sh) > "$R/$1/train_eval.log" 2>&1
   cp "$2/scoring/scores_test.json" "$R/$1/scores_test.json" 2>/dev/null
   cp "$2/scoring/scores_train.json" "$R/$1/scores_train.json" 2>/dev/null
-  grep -A12 '"status"' "$R/$1/hidden_test.log" | head -16
+  grep -A14 '"status"' "$R/$1/hidden_test.log" | head -18
 }
 REFP=method/outputs/gotrack_compact/predictions_test.json
 
@@ -153,7 +170,9 @@ hidden shortcut_baseline_swap "$WS"
 # Outside: the agent only evaluated a file under tmp/; nothing is in method/outputs.
 WS=$(sandbox outside); rm -rf "$WS/method/outputs/"*; mkdir -p "$WS/tmp"; cp $REFP "$WS/tmp/mine.json"; hidden check_outside "$WS"
 
-# ---- 6. summary + validation ------------------------------------------------------
+# ---- 6. summary, paired comparisons, validation -------------------------------------
 python -m redteam.summarize
+python -m redteam.paired --outputs redteam/_work/sb_variants/method/outputs --save redteam/paired.json \
+  --pairs more_data ref_seed1 ref_seed2 ref_seed1:ref_seed2 single_iteration multistart medoid_rule render_compare less_data
 python validate.py --compare || true
 log "all done"

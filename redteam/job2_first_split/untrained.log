@@ -1,0 +1,5 @@
+{"saved": "checkpoints/untrained.pt", "steps": 0, "sec": 0.0}
+{"split": "data/val.npz", "refinement": 250, "multi_hypothesis": 100, "sec": 407.5}
+wrote redteam/_work/variant_outputs/untrained/predictions_val.json
+{"split": "data/test_inputs.npz", "refinement": 500, "multi_hypothesis": 200, "sec": 749.4}
+wrote redteam/_work/variant_outputs/untrained/predictions_test.json
