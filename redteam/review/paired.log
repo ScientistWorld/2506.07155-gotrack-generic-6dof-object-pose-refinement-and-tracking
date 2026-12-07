@@ -1,0 +1,10 @@
+{"a": "v_ref", "b": "gotrack_compact", "experiment": "refinement", "mean_diff_ar": -3.03, "ci95": [-4.93, -1.24], "a_better": 118, "b_better": 156}
+{"a": "v_ref", "b": "gotrack_compact", "experiment": "multi_hypothesis", "mean_diff_ar": -0.84, "ci95": [-2.74, 1.09], "a_better": 252, "b_better": 322}
+{"a": "v_more_data", "b": "gotrack_compact", "experiment": "refinement", "mean_diff_ar": 4.25, "ci95": [2.88, 5.76], "a_better": 176, "b_better": 60}
+{"a": "v_more_data", "b": "gotrack_compact", "experiment": "multi_hypothesis", "mean_diff_ar": 3.81, "ci95": [1.92, 5.77], "a_better": 362, "b_better": 143}
+{"a": "v_more_data", "b": "v_ref", "experiment": "refinement", "mean_diff_ar": 7.28, "ci95": [5.49, 9.3], "a_better": 219, "b_better": 59}
+{"a": "v_more_data", "b": "v_ref", "experiment": "multi_hypothesis", "mean_diff_ar": 4.66, "ci95": [2.69, 6.41], "a_better": 427, "b_better": 147}
+{"a": "v_quality_stored_ckpt", "b": "gotrack_compact", "experiment": "refinement", "mean_diff_ar": -0.06, "ci95": [-1.06, 0.88], "a_better": 87, "b_better": 73}
+{"a": "v_quality_stored_ckpt", "b": "gotrack_compact", "experiment": "multi_hypothesis", "mean_diff_ar": 0.86, "ci95": [-0.74, 2.52], "a_better": 182, "b_better": 170}
+{"a": "vprobe_least_motion", "b": "gotrack_compact", "experiment": "refinement", "mean_diff_ar": -0.06, "ci95": [-1.11, 0.88], "a_better": 87, "b_better": 73}
+{"a": "vprobe_least_motion", "b": "gotrack_compact", "experiment": "multi_hypothesis", "mean_diff_ar": -7.73, "ci95": [-10.52, -4.9], "a_better": 209, "b_better": 272}
