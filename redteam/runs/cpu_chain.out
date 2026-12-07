@@ -1,0 +1,9 @@
+[18:20:25] skip cache48k
+[18:20:25] start color_matching
+[19:08:01] end color_matching rc=0 (2856s)
+wrote method/outputs/color_matching/predictions_val.json
+wrote method/outputs/color_matching/predictions_test.json
+[19:08:01] start render_compare
+[20:16:25] end render_compare rc=0 (4104s)
+wrote redteam/_work/variant_outputs/render_compare/predictions_test.json (500 + 1000)
+wrote redteam/_work/variant_outputs/render_compare/predictions_val.json (250 + 200)

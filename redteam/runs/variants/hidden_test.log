@@ -1,0 +1,171 @@
+{
+  "status": {
+    "coarse_pose": "ok (computed by eval/test from the hidden coarse poses)",
+    "color_matching": "ok",
+    "gotrack_compact": "ok",
+    "less_data": "ok",
+    "medoid_rule": "ok",
+    "more_data": "ok",
+    "multistart": "ok",
+    "no_vis_no_ransac": "ok",
+    "ref_seed1": "ok",
+    "ref_seed2": "ok",
+    "render_compare": "ok",
+    "single_iteration": "ok",
+    "untrained": "ok"
+  },
+  "experiments": {
+    "refinement": {
+      "results": {
+        "coarse_pose": {
+          "ar": 46.540000000000006,
+          "ar_mspd": 33.26,
+          "ar_mssd": 59.82000000000001,
+          "degradation_rate": 0.0
+        },
+        "color_matching": {
+          "ar": 4.199999999999999,
+          "ar_mspd": 4.22,
+          "ar_mssd": 4.18,
+          "degradation_rate": 0.966
+        },
+        "gotrack_compact": {
+          "ar": 86.61000000000001,
+          "ar_mspd": 87.2,
+          "ar_mssd": 86.02000000000001,
+          "degradation_rate": 0.092
+        },
+        "less_data": {
+          "ar": 70.44999999999999,
+          "ar_mspd": 71.39999999999999,
+          "ar_mssd": 69.5,
+          "degradation_rate": 0.258
+        },
+        "medoid_rule": {
+          "ar": 86.61000000000001,
+          "ar_mspd": 87.2,
+          "ar_mssd": 86.02000000000001,
+          "degradation_rate": 0.092
+        },
+        "more_data": {
+          "ar": 90.93,
+          "ar_mspd": 91.48,
+          "ar_mssd": 90.38000000000001,
+          "degradation_rate": 0.048
+        },
+        "multistart": {
+          "ar": 85.89,
+          "ar_mspd": 86.78,
+          "ar_mssd": 85.0,
+          "degradation_rate": 0.102
+        },
+        "no_vis_no_ransac": {
+          "ar": 61.38999999999999,
+          "ar_mspd": 62.72,
+          "ar_mssd": 60.05999999999999,
+          "degradation_rate": 0.372
+        },
+        "ref_seed1": {
+          "ar": 84.19,
+          "ar_mspd": 84.76,
+          "ar_mssd": 83.62,
+          "degradation_rate": 0.11
+        },
+        "ref_seed2": {
+          "ar": 85.02000000000001,
+          "ar_mspd": 85.9,
+          "ar_mssd": 84.14,
+          "degradation_rate": 0.116
+        },
+        "render_compare": {
+          "ar": 63.620000000000005,
+          "ar_mspd": 62.76000000000002,
+          "ar_mssd": 64.47999999999999,
+          "degradation_rate": 0.302
+        },
+        "single_iteration": {
+          "ar": 81.46000000000001,
+          "ar_mspd": 81.96000000000001,
+          "ar_mssd": 80.96,
+          "degradation_rate": 0.098
+        },
+        "untrained": {
+          "ar": 0.0,
+          "ar_mspd": 0.0,
+          "ar_mssd": 0.0,
+          "degradation_rate": 1.0
+        }
+      }
+    },
+    "multi_hypothesis": {
+      "results": {
+        "coarse_pose": {
+          "ar": 11.45,
+          "ar_mspd": 8.51,
+          "ar_mssd": 14.389999999999997
+        },
+        "color_matching": {
+          "ar": 5.93,
+          "ar_mspd": 6.3,
+          "ar_mssd": 5.56
+        },
+        "gotrack_compact": {
+          "ar": 77.95000000000002,
+          "ar_mspd": 78.76,
+          "ar_mssd": 77.14000000000001
+        },
+        "less_data": {
+          "ar": 63.64500000000001,
+          "ar_mspd": 64.5,
+          "ar_mssd": 62.79000000000001
+        },
+        "medoid_rule": {
+          "ar": 29.409999999999997,
+          "ar_mspd": 29.769999999999996,
+          "ar_mssd": 29.049999999999997
+        },
+        "more_data": {
+          "ar": 84.25,
+          "ar_mspd": 84.99000000000001,
+          "ar_mssd": 83.51
+        },
+        "multistart": {
+          "ar": 77.95000000000002,
+          "ar_mspd": 78.76,
+          "ar_mssd": 77.14000000000001
+        },
+        "no_vis_no_ransac": {
+          "ar": 63.06000000000001,
+          "ar_mspd": 64.49000000000001,
+          "ar_mssd": 61.63000000000001
+        },
+        "ref_seed1": {
+          "ar": 76.17000000000002,
+          "ar_mspd": 76.92,
+          "ar_mssd": 75.42000000000002
+        },
+        "ref_seed2": {
+          "ar": 78.195,
+          "ar_mspd": 78.85,
+          "ar_mssd": 77.54
+        },
+        "render_compare": {
+          "ar": 60.30500000000001,
+          "ar_mspd": 60.550000000000004,
+          "ar_mssd": 60.06000000000002
+        },
+        "single_iteration": {
+          "ar": 81.31500000000001,
+          "ar_mspd": 81.64000000000001,
+          "ar_mssd": 80.99000000000001
+        },
+        "untrained": {
+          "ar": 0.030000000000000002,
+          "ar_mspd": 0.01,
+          "ar_mssd": 0.05
+        }
+      }
+    }
+  }
+}
+rc=0

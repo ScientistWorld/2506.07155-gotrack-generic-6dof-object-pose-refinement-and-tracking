@@ -29,24 +29,24 @@
       "results": {
         "coarse_pose": {
           "type": "baseline",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0,
+          "ar": 46.54,
+          "ar_mspd": 33.26,
+          "ar_mssd": 59.82,
           "degradation_rate": 0.0
         },
         "color_matching": {
           "type": "baseline",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0,
-          "degradation_rate": 0.0
+          "ar": 4.2,
+          "ar_mspd": 4.22,
+          "ar_mssd": 4.18,
+          "degradation_rate": 0.966
         },
         "gotrack_compact": {
           "type": "proposed",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0,
-          "degradation_rate": 0.0
+          "ar": 86.61,
+          "ar_mspd": 87.2,
+          "ar_mssd": 86.02,
+          "degradation_rate": 0.092
         }
       },
       "_paper_reported": {
@@ -93,10 +93,11 @@
             "ar_mspd": 66.0
           }
         }
-      }
+      },
+      "notes": "Reference results are the hidden-test scores of the reference runs (compact GoTrack trained with seed 0 on 16k procedural pairs, 6 epochs, 5 refinement iterations; colour-matching baseline; coarse_pose computed by the scorer). The paper's BOP numbers are under _paper_reported and are not on this scale."
     },
     "multi_hypothesis": {
-      "description": "Five coarse hypotheses per instance (rotation errors 5-180 deg, random order); the method returns one pose (200 hidden test instances). Analogue of the paper's 5-hypothesis refinement, where GoTrack selects by its own pose-quality score without a scoring network.",
+      "description": "Five coarse hypotheses per instance in random order: one with a 5-30 deg rotation error, four uniformly random rotations (wrong retrievals), all with the same translation noise; the method returns one pose (1000 hidden test instances, 100 objects). Analogue of the paper's 5-hypothesis refinement, where GoTrack selects by its own pose-quality score without a scoring network.",
       "weight": 0.35,
       "primary_metric": "ar",
       "metrics": {
@@ -119,23 +120,24 @@
       "results": {
         "coarse_pose": {
           "type": "baseline",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0
+          "ar": 11.45,
+          "ar_mspd": 8.51,
+          "ar_mssd": 14.39
         },
         "color_matching": {
           "type": "baseline",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0
+          "ar": 5.93,
+          "ar_mspd": 6.3,
+          "ar_mssd": 5.56
         },
         "gotrack_compact": {
           "type": "proposed",
-          "ar": 0.0,
-          "ar_mspd": 0.0,
-          "ar_mssd": 0.0
+          "ar": 77.95,
+          "ar_mspd": 78.76,
+          "ar_mssd": 77.14
         }
-      }
+      },
+      "notes": "Reference results are the hidden-test scores of the reference runs (compact GoTrack trained with seed 0 on 16k procedural pairs, 6 epochs, 5 refinement iterations; colour-matching baseline; coarse_pose computed by the scorer). The paper's BOP numbers are under _paper_reported and are not on this scale."
     }
   }
 }

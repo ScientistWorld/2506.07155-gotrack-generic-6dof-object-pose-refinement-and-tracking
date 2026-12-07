@@ -1,0 +1,4 @@
+{"split": "data/val.npz", "refinement": 250, "multi_hypothesis": 200, "sec": 173.9}
+wrote method/outputs/gotrack_compact/predictions_val.json
+{"split": "data/test_inputs.npz", "refinement": 500, "multi_hypothesis": 1000, "sec": 803.1}
+wrote method/outputs/gotrack_compact/predictions_test.json

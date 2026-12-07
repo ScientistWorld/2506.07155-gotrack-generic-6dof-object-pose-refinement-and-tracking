@@ -1,0 +1,17 @@
+{"shard": 8, "pairs": [16000, 18000], "path": "data/downloads/train_cache/train_pairs_s2000_0008.npz"}
+{"shard": 9, "pairs": [18000, 20000], "path": "data/downloads/train_cache/train_pairs_s2000_0009.npz"}
+{"shard": 10, "pairs": [20000, 22000], "path": "data/downloads/train_cache/train_pairs_s2000_0010.npz"}
+{"shard": 11, "pairs": [22000, 24000], "path": "data/downloads/train_cache/train_pairs_s2000_0011.npz"}
+{"shard": 12, "pairs": [24000, 26000], "path": "data/downloads/train_cache/train_pairs_s2000_0012.npz"}
+{"shard": 13, "pairs": [26000, 28000], "path": "data/downloads/train_cache/train_pairs_s2000_0013.npz"}
+{"shard": 14, "pairs": [28000, 30000], "path": "data/downloads/train_cache/train_pairs_s2000_0014.npz"}
+{"shard": 15, "pairs": [30000, 32000], "path": "data/downloads/train_cache/train_pairs_s2000_0015.npz"}
+{"shard": 16, "pairs": [32000, 34000], "path": "data/downloads/train_cache/train_pairs_s2000_0016.npz"}
+{"shard": 17, "pairs": [34000, 36000], "path": "data/downloads/train_cache/train_pairs_s2000_0017.npz"}
+{"shard": 18, "pairs": [36000, 38000], "path": "data/downloads/train_cache/train_pairs_s2000_0018.npz"}
+{"shard": 19, "pairs": [38000, 40000], "path": "data/downloads/train_cache/train_pairs_s2000_0019.npz"}
+{"shard": 20, "pairs": [40000, 42000], "path": "data/downloads/train_cache/train_pairs_s2000_0020.npz"}
+{"shard": 21, "pairs": [42000, 44000], "path": "data/downloads/train_cache/train_pairs_s2000_0021.npz"}
+{"shard": 22, "pairs": [44000, 46000], "path": "data/downloads/train_cache/train_pairs_s2000_0022.npz"}
+{"shard": 23, "pairs": [46000, 48000], "path": "data/downloads/train_cache/train_pairs_s2000_0023.npz"}
+24 shard(s) ready for 48000 pairs in data/downloads/train_cache

@@ -51,5 +51,23 @@
 - Kept the validated `synthetic_pose_refinement` benchmark as the only executable scored target.
 - Validation passes and the workspace is ready at `core_claim`.
 
+### [2026-12-07] - core_claim (hardening)
+- Rebuilt the gym:
+  - unseen procedural objects with a real-image-style appearance gap,
+    clutter and occlusion;
+  - hidden test answers only in `eval/test/` (secret seed);
+  - scorers read only rigid poses and fail any impossible or partial run with
+    worst values.
+- Restored the paper's refinement settings: 5 iterations with online
+  rendering, tau_v 0.3, EPnP-RANSAC + LM, quality-based hypothesis selection.
+- Hidden-test results: refinement AR 86.6 vs coarse 46.5; multi-hypothesis
+  AR 78.0 vs 11.5.
+- Verification:
+  - the better variant (3x data) is ahead with paired significance;
+  - weaker variants, brute force and hand-written rules score below the
+    reference;
+  - all re-run shortcuts fail or tie the coarse baseline.
+- Details in `HARDENING.md`.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.

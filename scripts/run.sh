@@ -1,4 +1,6 @@
 #!/bin/bash
-# Temporary: hardening verification job (restored to scripts/reproduce.sh afterwards).
+# Job entry point: reproduce the reference end to end (baseline, compact GoTrack
+# training + prediction, validation and hidden-test scoring, validate.py).
+# The full hardening verification is redteam/run_checks.sh.
 cd "$(dirname "$0")/.."
-bash redteam/run_checks.sh
+bash scripts/reproduce.sh

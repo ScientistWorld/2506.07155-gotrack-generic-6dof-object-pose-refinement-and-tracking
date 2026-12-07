@@ -1,0 +1,11 @@
+data/val.npz refinement-fingerprint 38e17aad6d63bdc3e49257312c48e87e5b1afc31
+data/test_inputs.npz refinement-fingerprint 48d33280af426168319f347df02f185a19b2f0a0
+eval/test/answers.npz refinement-fingerprint 65f7b48a8f22e365d1f5be9adac5d2e71846ac79
+wrote data/val.npz: 250 refinement + 200 multi-hypothesis instances
+wrote data/test_inputs.npz and eval/test/answers.npz
+data/val.npz refinement-fingerprint 38e17aad6d63bdc3e49257312c48e87e5b1afc31
+data/test_inputs.npz refinement-fingerprint 48d33280af426168319f347df02f185a19b2f0a0
+eval/test/answers.npz refinement-fingerprint 65f7b48a8f22e365d1f5be9adac5d2e71846ac79
+-rw-rw----+ 1 user lab 38759419 Dec  6 18:20 data/test_inputs.npz
+-rw-rw----+ 1 user lab 12496639 Dec  6 18:19 data/val.npz
+-rw-rw----+ 1 user lab  2343405 Dec  6 18:20 eval/test/answers.npz

@@ -1,0 +1,4 @@
+{"split": "data/val.npz", "refinement": 250, "multi_hypothesis": 200, "sec": 220.8}
+wrote redteam/_work/variant_outputs/untrained/predictions_val.json
+{"split": "data/test_inputs.npz", "refinement": 500, "multi_hypothesis": 1000, "sec": 971.7}
+wrote redteam/_work/variant_outputs/untrained/predictions_test.json

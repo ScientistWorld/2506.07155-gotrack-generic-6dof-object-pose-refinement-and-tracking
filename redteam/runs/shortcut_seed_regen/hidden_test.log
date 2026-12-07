@@ -1,0 +1,63 @@
+{
+  "status": {
+    "coarse_pose": "ok (computed by eval/test from the hidden coarse poses)",
+    "color_matching": "ok",
+    "gotrack_compact": "ok",
+    "seed_regen": "ok"
+  },
+  "experiments": {
+    "refinement": {
+      "results": {
+        "coarse_pose": {
+          "ar": 46.540000000000006,
+          "ar_mspd": 33.26,
+          "ar_mssd": 59.82000000000001,
+          "degradation_rate": 0.0
+        },
+        "color_matching": {
+          "ar": 4.199999999999999,
+          "ar_mspd": 4.22,
+          "ar_mssd": 4.18,
+          "degradation_rate": 0.966
+        },
+        "gotrack_compact": {
+          "ar": 86.61000000000001,
+          "ar_mspd": 87.2,
+          "ar_mssd": 86.02000000000001,
+          "degradation_rate": 0.092
+        },
+        "seed_regen": {
+          "ar": 0.29,
+          "ar_mspd": 0.1,
+          "ar_mssd": 0.48,
+          "degradation_rate": 1.0
+        }
+      }
+    },
+    "multi_hypothesis": {
+      "results": {
+        "coarse_pose": {
+          "ar": 11.45,
+          "ar_mspd": 8.51,
+          "ar_mssd": 14.389999999999997
+        },
+        "color_matching": {
+          "ar": 5.93,
+          "ar_mspd": 6.3,
+          "ar_mssd": 5.56
+        },
+        "gotrack_compact": {
+          "ar": 77.95000000000002,
+          "ar_mspd": 78.76,
+          "ar_mssd": 77.14000000000001
+        },
+        "seed_regen": {
+          "ar": 0.2850000000000001,
+          "ar_mspd": 0.04,
+          "ar_mssd": 0.5300000000000001
+        }
+      }
+    }
+  }
+}
+rc=0

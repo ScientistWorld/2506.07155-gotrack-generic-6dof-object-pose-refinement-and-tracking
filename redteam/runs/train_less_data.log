@@ -1,0 +1,20 @@
+{"epoch": 0, "step": 200, "of": 3000, "loss": 8.193480117321014, "scale": 14.202290534973145, "sec": 18.5}
+{"epoch": 0, "step": 400, "of": 3000, "loss": 7.884292044639587, "scale": 14.278965950012207, "sec": 36.2}
+{"epoch": 1, "step": 600, "of": 3000, "loss": 7.454736111164093, "scale": 14.436559677124023, "sec": 53.9}
+{"epoch": 1, "step": 800, "of": 3000, "loss": 6.310021905899048, "scale": 15.778607368469238, "sec": 71.6}
+{"epoch": 1, "step": 1000, "of": 3000, "loss": 5.106951775550843, "scale": 17.771827697753906, "sec": 88.5}
+{"epoch": 2, "step": 1200, "of": 3000, "loss": 4.792699203491211, "scale": 19.60916519165039, "sec": 106.2}
+{"epoch": 2, "step": 1400, "of": 3000, "loss": 4.65588042140007, "scale": 20.92633628845215, "sec": 123.9}
+{"epoch": 3, "step": 1600, "of": 3000, "loss": 4.5616729235649105, "scale": 21.997394561767578, "sec": 141.6}
+{"epoch": 3, "step": 1800, "of": 3000, "loss": 4.393147433996201, "scale": 22.73025894165039, "sec": 159.3}
+{"epoch": 3, "step": 2000, "of": 3000, "loss": 4.252475917339325, "scale": 23.20389747619629, "sec": 176.2}
+{"epoch": 4, "step": 2200, "of": 3000, "loss": 4.199768059253692, "scale": 23.561193466186523, "sec": 193.9}
+{"epoch": 4, "step": 2400, "of": 3000, "loss": 4.165885894298554, "scale": 23.735445022583008, "sec": 211.5}
+{"epoch": 5, "step": 2600, "of": 3000, "loss": 4.087003080844879, "scale": 23.861248016357422, "sec": 229.2}
+{"epoch": 5, "step": 2800, "of": 3000, "loss": 4.007001912593841, "scale": 23.931781768798828, "sec": 246.9}
+{"epoch": 5, "step": 3000, "of": 3000, "loss": 4.061003158092499, "scale": 23.955501556396484, "sec": 263.7}
+{"saved": "checkpoints/less_data.pt", "steps": 3000, "sec": 263.8}
+{"split": "data/val.npz", "refinement": 250, "multi_hypothesis": 100, "sec": 95.0}
+wrote redteam/_work/variant_outputs/less_data/predictions_val.json
+{"split": "data/test_inputs.npz", "refinement": 500, "multi_hypothesis": 200, "sec": 186.5}
+wrote redteam/_work/variant_outputs/less_data/predictions_test.json

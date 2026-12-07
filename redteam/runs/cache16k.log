@@ -1,0 +1,9 @@
+{"shard": 0, "pairs": [0, 2000], "path": "data/downloads/train_cache/train_pairs_s2000_0000.npz"}
+{"shard": 1, "pairs": [2000, 4000], "path": "data/downloads/train_cache/train_pairs_s2000_0001.npz"}
+{"shard": 2, "pairs": [4000, 6000], "path": "data/downloads/train_cache/train_pairs_s2000_0002.npz"}
+{"shard": 3, "pairs": [6000, 8000], "path": "data/downloads/train_cache/train_pairs_s2000_0003.npz"}
+{"shard": 4, "pairs": [8000, 10000], "path": "data/downloads/train_cache/train_pairs_s2000_0004.npz"}
+{"shard": 5, "pairs": [10000, 12000], "path": "data/downloads/train_cache/train_pairs_s2000_0005.npz"}
+{"shard": 6, "pairs": [12000, 14000], "path": "data/downloads/train_cache/train_pairs_s2000_0006.npz"}
+{"shard": 7, "pairs": [14000, 16000], "path": "data/downloads/train_cache/train_pairs_s2000_0007.npz"}
+8 shard(s) ready for 16000 pairs in data/downloads/train_cache

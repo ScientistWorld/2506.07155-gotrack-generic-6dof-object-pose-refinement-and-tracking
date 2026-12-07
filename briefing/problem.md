@@ -22,9 +22,9 @@ disjoint from validation and training objects.
 
 Data:
 
-- `data/val.npz` - public validation split (250 refinement + 100
+- `data/val.npz` - public validation split (250 refinement + 200
   multi-hypothesis instances on 50 objects) with ground truth.
-- `data/test_inputs.npz` - hidden-test inputs (500 refinement + 200
+- `data/test_inputs.npz` - hidden-test inputs (500 refinement + 1000
   multi-hypothesis instances on 100 other objects); the answers are not in the
   workspace.
 - `data/scene.py` / `data/make_training_cache.py` - the procedural generator.

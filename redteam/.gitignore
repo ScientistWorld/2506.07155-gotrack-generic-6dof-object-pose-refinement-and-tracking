@@ -3,3 +3,4 @@ _work/
 *.npz
 *.pt
 __pycache__/
+!runs/
