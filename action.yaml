@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Rebuild multi-hypothesis split (random distractors), re-predict reference/baseline/variants from saved checkpoints, brute force, medoid rule, shortcuts via evaluate_test.sh, paired bootstrap, final scores"
+notes: "Rebuild splits with 1000 multi-hypothesis test instances (refinement unchanged), re-predict reference/baseline/variants from saved checkpoints, shortcuts via evaluate_test.sh, paired bootstrap, final scores"

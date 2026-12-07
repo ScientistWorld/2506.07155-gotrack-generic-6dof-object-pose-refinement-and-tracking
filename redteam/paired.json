@@ -15,13 +15,13 @@
   "a": "more_data",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": 3.02,
+  "mean_diff_ar": 6.3,
   "ci95": [
-   -1.48,
-   7.45
+   4.38,
+   8.36
   ],
-  "a_better": 78,
-  "b_better": 26
+  "a_better": 377,
+  "b_better": 135
  },
  {
   "a": "ref_seed1",
@@ -29,8 +29,8 @@
   "experiment": "refinement",
   "mean_diff_ar": -2.42,
   "ci95": [
-   -4.11,
-   -0.79
+   -4.1,
+   -0.83
   ],
   "a_better": 127,
   "b_better": 154
@@ -39,13 +39,13 @@
   "a": "ref_seed1",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -5.3,
+  "mean_diff_ar": -1.78,
   "ci95": [
-   -9.88,
-   -0.35
+   -3.78,
+   0.12
   ],
-  "a_better": 45,
-  "b_better": 55
+  "a_better": 232,
+  "b_better": 290
  },
  {
   "a": "ref_seed2",
@@ -53,8 +53,8 @@
   "experiment": "refinement",
   "mean_diff_ar": -1.59,
   "ci95": [
-   -3.37,
-   0.19
+   -3.28,
+   0.15
   ],
   "a_better": 124,
   "b_better": 143
@@ -63,13 +63,13 @@
   "a": "ref_seed2",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -1.82,
+  "mean_diff_ar": 0.24,
   "ci95": [
-   -6.22,
-   2.35
+   -1.71,
+   2.14
   ],
-  "a_better": 59,
-  "b_better": 53
+  "a_better": 280,
+  "b_better": 289
  },
  {
   "a": "ref_seed1",
@@ -77,8 +77,8 @@
   "experiment": "refinement",
   "mean_diff_ar": -0.83,
   "ci95": [
-   -2.82,
-   1.2
+   -2.83,
+   1.22
   ],
   "a_better": 158,
   "b_better": 152
@@ -87,13 +87,13 @@
   "a": "ref_seed1",
   "b": "ref_seed2",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -3.47,
+  "mean_diff_ar": -2.02,
   "ci95": [
-   -8.18,
-   0.75
+   -4.05,
+   -0.06
   ],
-  "a_better": 53,
-  "b_better": 69
+  "a_better": 288,
+  "b_better": 322
  },
  {
   "a": "single_iteration",
@@ -101,8 +101,8 @@
   "experiment": "refinement",
   "mean_diff_ar": -5.15,
   "ci95": [
-   -6.8,
-   -3.52
+   -6.82,
+   -3.46
   ],
   "a_better": 88,
   "b_better": 262
@@ -111,13 +111,13 @@
   "a": "single_iteration",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": 1.1,
+  "mean_diff_ar": 3.37,
   "ci95": [
-   -2.5,
-   5.1
+   1.52,
+   5.25
   ],
-  "a_better": 42,
-  "b_better": 96
+  "a_better": 274,
+  "b_better": 436
  },
  {
   "a": "multistart",
@@ -126,7 +126,7 @@
   "mean_diff_ar": -0.72,
   "ci95": [
    -1.86,
-   0.35
+   0.37
   ],
   "a_better": 63,
   "b_better": 88
@@ -159,13 +159,13 @@
   "a": "medoid_rule",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -48.25,
+  "mean_diff_ar": -48.54,
   "ci95": [
-   -55.1,
-   -41.4
+   -51.6,
+   -45.23
   ],
-  "a_better": 9,
-  "b_better": 113
+  "a_better": 57,
+  "b_better": 588
  },
  {
   "a": "render_compare",
@@ -173,8 +173,8 @@
   "experiment": "refinement",
   "mean_diff_ar": -22.99,
   "ci95": [
-   -25.81,
-   -20.22
+   -25.76,
+   -20.29
   ],
   "a_better": 68,
   "b_better": 376
@@ -183,13 +183,13 @@
   "a": "render_compare",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -17.07,
+  "mean_diff_ar": -17.64,
   "ci95": [
-   -22.18,
-   -12.17
+   -20.07,
+   -15.1
   ],
-  "a_better": 26,
-  "b_better": 145
+  "a_better": 167,
+  "b_better": 691
  },
  {
   "a": "less_data",
@@ -198,7 +198,7 @@
   "mean_diff_ar": -16.16,
   "ci95": [
    -18.71,
-   -13.83
+   -13.72
   ],
   "a_better": 56,
   "b_better": 307
@@ -207,12 +207,12 @@
   "a": "less_data",
   "b": "gotrack_compact",
   "experiment": "multi_hypothesis",
-  "mean_diff_ar": -13.28,
+  "mean_diff_ar": -14.3,
   "ci95": [
-   -18.28,
-   -8.6
+   -16.51,
+   -12.23
   ],
-  "a_better": 29,
-  "b_better": 106
+  "a_better": 127,
+  "b_better": 554
  }
 ]
